@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B2 精读四步学习工具</title>
+<style>
+  :root{
+    --navy:#1f3864; --red:#8a1c1c; --grey:#555; --line:#e3e6ec;
+    --bg:#f4f6fa; --card:#ffffff; --hl:#fff3c4; --chip:#eef1f7;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:#222; line-height:1.6; -webkit-text-size-adjust:100%}
+  a{color:inherit}
+  .wrap{max-width:820px;margin:0 auto;padding:0 16px}
+  header.top{background:var(--navy);color:#fff;padding:14px 0;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  header.top .wrap{display:flex;align-items:center;gap:12px}
+  header.top h1{font-size:17px;margin:0;font-weight:700;cursor:pointer}
+  header.top .sub{font-size:12px;opacity:.8;margin-left:auto}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:8px}
+  .btn{background:var(--navy);color:#fff;padding:10px 18px;font-size:15px;font-weight:600}
+  .btn:active{opacity:.85}
+  .btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+  .btn.red{background:var(--red)}
+  .btn.sm{padding:6px 12px;font-size:13px}
+
+  /* home */
+  .hero{text-align:center;padding:26px 0 8px}
+  .hero h2{color:var(--navy);font-size:24px;margin:.2em 0}
+  .hero p{color:var(--grey);font-size:14px;margin:.3em 0}
+  .steps-legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 4px}
+  .steps-legend .lg{background:#fff;border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:12.5px;color:var(--navy)}
+  .toolbar{display:flex;gap:10px;justify-content:center;margin:16px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:16px 0 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;transition:.12s;position:relative}
+  .card:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(31,56,100,.12)}
+  .card .num{color:var(--red);font-weight:800;font-size:15px}
+  .card .ct{font-size:15px;font-weight:600;color:var(--navy);margin:4px 0 10px;min-height:44px}
+  .dots{display:flex;gap:6px}
+  .dot{width:22px;height:22px;border-radius:50%;background:#eceef3;display:flex;align-items:center;justify-content:center;font-size:11px;color:#9aa3b2;font-weight:700}
+  .dot.on{background:#e5f3e8;color:#2e7d43}
+  .prog-bar{height:6px;background:#e9edf3;border-radius:4px;overflow:hidden;margin-top:10px}
+  .prog-bar > i{display:block;height:100%;background:linear-gradient(90deg,#2e7d43,#57b26e)}
+
+  /* article */
+  .abar{display:flex;align-items:center;gap:10px;margin:14px 0 6px;flex-wrap:wrap}
+  .abar .atitle{font-size:18px;font-weight:700;color:var(--navy)}
+  .tabs{display:flex;gap:6px;background:#e9edf3;padding:5px;border-radius:12px;margin:10px 0 18px;position:sticky;top:56px;z-index:10}
+  .tab{flex:1;text-align:center;padding:9px 4px;border-radius:9px;font-size:13.5px;font-weight:600;color:#6a7488;background:transparent;position:relative}
+  .tab.active{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .tab .k{display:block;font-size:11px;opacity:.7;font-weight:500}
+  .tab.done::after{content:"✓";position:absolute;top:2px;right:6px;color:#2e7d43;font-size:11px}
+  .pane{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:20px}
+  .pane p.para{margin:0 0 14px;font-size:16.5px;line-height:1.75;color:#232323}
+  .hint{font-size:13px;color:var(--grey);background:#f7f9fc;border-left:3px solid var(--navy);padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 16px}
+  .bw{color:var(--red);font-weight:700;cursor:pointer;border-bottom:1.5px dotted var(--red);position:relative}
+  .bw .cn{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:130%;background:var(--navy);color:#fff;
+    font-size:13px;font-weight:500;white-space:nowrap;padding:4px 9px;border-radius:7px;z-index:5}
+  .bw.show .cn{display:block}
+  .bw .cn::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--navy)}
+  .bw.unknown{background:var(--hl);border-radius:3px}
+  .sent{transition:background .15s}
+  .sent.reading{background:var(--hl);border-radius:4px;box-shadow:0 0 0 2px var(--hl)}
+
+  /* glossary */
+  .gloss h4{color:var(--navy);margin:18px 0 8px;font-size:15px}
+  .gtable{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+  @media(max-width:560px){.gtable{grid-template-columns:1fr}}
+  .grow{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px}
+  .grow:hover{background:#f7f9fc}
+  .grow .en{font-weight:700;color:var(--navy);font-size:14.5px}
+  .grow .cn{color:var(--grey);font-size:14px}
+  .grow .star{margin-left:auto;font-size:16px;color:#ccd2dc;cursor:pointer;user-select:none}
+  .grow.unknown{background:#fff7e6}
+  .grow.unknown .star{color:#f0a91e}
+
+  /* listen controls */
+  .player{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;position:sticky;top:108px;z-index:8}
+  .player .row{display:flex;align-items:center;gap:8px}
+  .player label{font-size:12.5px;color:var(--grey)}
+  .icon-btn{width:44px;height:44px;border-radius:50%;background:var(--navy);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center}
+  .icon-btn.sec{background:#fff;color:var(--navy);border:1.5px solid var(--navy);font-size:15px}
+  input[type=range]{accent-color:var(--navy)}
+  select{padding:6px 8px;border-radius:8px;border:1px solid var(--line);font-family:inherit;font-size:13px}
+
+  /* retell */
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 16px}
+  .chips .c{background:var(--chip);color:var(--navy);border-radius:16px;padding:5px 12px;font-size:13.5px;font-weight:600}
+  textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:10px;padding:12px;font-family:inherit;font-size:15px;resize:vertical}
+  .nav-btns{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
+  .done-note{color:#2e7d43;font-weight:600;font-size:14px}
+  .center{text-align:center}
+  .mut{color:var(--grey);font-size:13px}
+  .wb-word{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .wb-word .en{font-weight:700;color:var(--navy)}
+  .wb-word .cn{color:var(--grey);cursor:pointer}
+  .wb-word .cn.hide{filter:blur(5px)}
+  .wb-src{margin-left:auto;font-size:11px;color:#9aa3b2}
+  .empty{text-align:center;color:var(--grey);padding:40px 0}
+  footer{padding:24px 0 40px;text-align:center;color:#9aa3b2;font-size:12px}
+  /* retell check + review */
+  .resbox{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px}
+  .rrow{display:flex;align-items:center;gap:8px}
+  .chips .c.click{cursor:pointer;transition:.1s}
+  .chips .c.click:hover{background:#dfe6f5}
+  .flag{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin:6px 0}
+  .flag .fitem{font-weight:600;color:var(--red)}
+  .rev{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .rev .ritem{font-weight:600;color:var(--navy)}
+  .revact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .xbtn{background:transparent;color:#c33;font-size:14px;padding:2px 6px}
+  .mtag{background:#e5f3e8;color:#2e7d43;font-size:11px;border-radius:10px;padding:1px 8px;margin-left:6px}
+  .mrow{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+  .mrow input{flex:1;min-width:180px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:14px}
+  #toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;
+    padding:9px 16px;border-radius:22px;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1 onclick="goHome()">📘 B2 精读 · 四步学习工具</h1>
+    <span class="sub" id="topsub"></span>
+  </div>
+</header>
+<div class="wrap" id="app"></div>
+<footer>为多邻国听力·阅读冲刺打造 · 数据保存在本机浏览器 · 20 篇精读</footer>
+
+<script>
+const ARTICLES = [{"n": 1, "title": "Surviving My First Week at an American High School", "body": ["My cousin Leo arrived in Boston one week before the new **semester** began. He thought his English was fine, but the first day on **campus** nearly destroyed his **confidence**. The **schedule** itself was confusing: students move between buildings for every class, and arriving late can count as an **absence**.", "At first, Leo felt constant **anxiety**. He was **anxious** about his **accent**, afraid classmates would laugh whenever he spoke. In fact, nobody cared. His teacher explained that the **admissions** office accepts students from thirty countries, so a foreign accent is normal — an **obvious** point that brought instant **relief**.", "The real **challenge** was **academic** English. Every course has strict **requirements**: you must **register** online, **submit** homework before the **deadline**, and ask **permission** for extra days. Leo tried to finish an essay overnight and ended in **panic**. His adviser suggested a better **strategy**: break large tasks into small daily pieces and keep a fixed **routine**. It sounded boring but proved highly **efficient**.", "Slowly Leo began to **adapt**. He forced himself to **participate** in discussions even when his grammar collapsed halfway. He stopped trying to **translate** every word and learned to guess meaning from **context**. When he made an **awkward** mistake — saying \"chef\" instead of \"chief\" — he laughed along instead of feeling **embarrassed**.", "He also had to **adjust** his **attitude** toward grades. Back home, one exam decided everything; here, teachers **assess** you continuously, so every quiz and **assignment** counts toward the final **evaluation**. There is no chance to **ignore** work for a month and then **rescue** your grade with one brilliant night.", "By October the **transition** was complete. Leo could **cope** with readings that had once seemed impossible, and his first **impression** — \"everything is too fast\" — had faded. He **gradually** built real friendships, joined the chess club, and even gave a short **presentation** about his hometown. His final **conclusion** after one semester: success abroad is rarely about **talent**. It is about the courage to look foolish twice a day, an **essential** skill no textbook will ever teach, plus the **discipline** to show up **regardless** of how tired you feel. What seemed like an **enormous** barrier in August had become, by winter, a source of quiet **pride** — and the **foundation** for everything that followed."], "gloss": [["semester", "学期"], ["campus", "校园"], ["confidence", "自信"], ["schedule", "日程表"], ["absence", "缺席"], ["anxiety", "焦虑"], ["anxious", "焦虑的"], ["accent", "口音"], ["admissions", "招生"], ["obvious", "明显的"], ["relief", "宽慰"], ["challenge", "挑战"], ["academic", "学业的"], ["requirement", "要求"], ["register", "注册"], ["submit", "提交"], ["deadline", "截止日期"], ["permission", "许可"], ["panic", "恐慌"], ["strategy", "策略"], ["routine", "常规"], ["efficient", "高效的"], ["adapt", "适应"], ["participate", "参与"], ["translate", "翻译"], ["context", "上下文"], ["awkward", "尴尬的"], ["embarrassed", "难为情的"], ["adjust", "调整"], ["attitude", "态度"], ["assess", "评估"], ["assignment", "作业"], ["evaluation", "评价"], ["ignore", "忽视"], ["rescue", "挽救"], ["transition", "过渡"], ["cope", "应对"], ["impression", "印象"], ["gradually", "逐渐地"], ["presentation", "展示"], ["conclusion", "结论"], ["talent", "天赋"], ["essential", "必不可少的"], ["discipline", "自律"], ["regardless", "不顾"], ["enormous", "巨大的"], ["pride", "自豪"], ["foundation", "基础"]]}, {"n": 2, "title": "The Roommate Agreement", "body": ["When Marcus moved into his dorm, he assumed sharing a room would be easy. His roommate Jake seemed **polite** and **easygoing**. Within two weeks, that **assumption** fell apart.", "Jake's half of the room was pure **chaos**: wet towels on chairs, **containers** of old noodles under the bed, and a mysterious smell nobody could **identify**. Marcus, who liked things **neat**, found the mess almost **unbearable**. Worse, Jake played video games until 3 a.m., and the **constant** clicking made it impossible for Marcus to **concentrate** on homework or get **adequate** sleep.", "Marcus faced a classic **dilemma**: say nothing and slowly go crazy, or **confront** his roommate and risk months of cold silence. At first he chose a third option — passive **resentment**. He would **sigh** loudly, slam drawers, and drop **hints** that Jake never noticed. The **tension** grew until one evening they had a real **argument** over a borrowed charger.", "Their resident adviser, a **senior** named Priya, refused to take sides. Instead she made them write a roommate **agreement**. The idea sounded childish, but the process was oddly **effective**. Each of them had to **state** his needs clearly, **negotiate** the points where they **conflicted**, and sign the final **version**.", "The rules were simple. Headphones after midnight. Food waste goes out daily — no **exceptions**. Each person cleans on **alternate** weekends. Guests need advance **notice**. Neither could **modify** the agreement without the other's **consent**.", "To everyone's surprise, it worked. The written rules removed the need for mind reading, and small problems stopped growing into large ones. Marcus learned something **unexpected** about **conflict**: most fights between roommates are not about character but about **communication**. People **tolerate** very different levels of noise and mess, and neither side is wrong — they simply need clear **boundaries**.", "By spring, the two were not best friends, but they had built real **mutual** respect. Jake even started using a laundry basket, which Marcus described as \"a **miracle** of modern **civilization**.\" When freshmen now **complain** to Priya about impossible roommates, she hands them a blank sheet of paper and a pen, along with one piece of advice: \"Do not expect people to guess what **bothers** you. Say it early, say it calmly, and put it in writing before you **explode**. A five-minute talk in September can **prevent** a war in November — and unlike a war, it costs nothing.\" Both young men would later admit the **arrangement** taught them more about adult life than any lecture: living well with a stranger is a skill you **acquire** through practice, patience, and a certain sense of **humor**."], "gloss": [["polite", "有礼貌的"], ["easygoing", "随和的"], ["assumption", "假设"], ["chaos", "混乱"], ["container", "容器"], ["identify", "识别"], ["neat", "整洁的"], ["unbearable", "无法忍受的"], ["constant", "持续的"], ["concentrate", "专心"], ["adequate", "足够的"], ["dilemma", "两难"], ["confront", "当面对质"], ["resentment", "怨恨"], ["sigh", "叹气"], ["hint", "暗示"], ["tension", "紧张关系"], ["argument", "争吵"], ["senior", "大四学生/年长的"], ["agreement", "协议"], ["effective", "有效的"], ["state", "陈述"], ["negotiate", "协商"], ["conflict", "冲突"], ["version", "版本"], ["exception", "例外"], ["alternate", "交替的"], ["notice", "通知"], ["modify", "修改"], ["consent", "同意"], ["unexpected", "意外的"], ["communication", "沟通"], ["tolerate", "容忍"], ["boundary", "界限"], ["mutual", "相互的"], ["miracle", "奇迹"], ["civilization", "文明"], ["complain", "抱怨"], ["bother", "使烦恼"], ["explode", "爆发"], ["prevent", "预防"], ["arrangement", "安排"], ["acquire", "习得"], ["humor", "幽默感"]]}, {"n": 3, "title": "Tryouts", "body": ["The gym doors opened at 3:30, and forty nervous students walked in to **compete** for twelve spots on the basketball team. Among them was Dani, the shortest player in the room and, according to almost everyone, the least likely **candidate**.", "Coach Rivera did not waste time on speeches. \"Talent gets you noticed,\" she said. \"**Effort** gets you picked.\" Then came ninety minutes of pure **torture**: sprints, defensive drills, and endless jumping until players' legs began to **tremble**.", "Dani had two clear **disadvantages** — height and experience. She had never played for an **official** team. But she had spent the whole summer training alone with a **deliberate** plan: film herself, study her **weaknesses**, fix one thing at a time. While taller players **relied** on their bodies, Dani had learned to read the game, to **anticipate** where the ball would go before it went there.", "During the scrimmage, she made no spectacular shots. Instead she did the **invisible** work: she **communicated** on defense, made the **accurate** pass instead of the selfish one, and chased every loose ball as if her life **depended** on it. Twice she hit the floor hard; twice she got up without **hesitation**.", "On Friday the **roster** was posted. Dani's name was tenth on the list. A tall junior who had been **overconfident** — and lazy on defense — was not on it at all. He **protested** to the coach, who gave a famously blunt reply: \"I can teach skills. I cannot teach **desire**.\"", "Sports scientists say coaches are right to value what they call **coachability**. In one **survey** of college recruiters, most ranked work **ethic** above raw athletic **ability** when the two came into conflict. **Physical** gifts create a player's ceiling, they explain, but habits **determine** whether the player ever reaches it. An athlete who accepts **criticism**, recovers quickly from **failure**, and stays **committed** through boring drills will usually **overtake** a more talented rival within two seasons. The pattern is so **consistent** that some programs now **measure** attitude in tryouts as carefully as speed or **strength** — tracking who **encourages** teammates, who sulks after mistakes, who keeps **maximum** effort when losing.", "Dani's story spread through the school, slightly **exaggerated** with each retelling. She found the attention funny. \"People keep asking my secret,\" she said. \"There is no secret. I was simply too **stubborn** to quit — and it turns out **persistence** is a talent, too.\""], "gloss": [["compete", "竞争"], ["candidate", "候选人"], ["effort", "努力"], ["torture", "折磨"], ["tremble", "发抖"], ["disadvantage", "劣势"], ["official", "正式的"], ["deliberate", "刻意的"], ["weakness", "弱点"], ["rely", "依赖"], ["anticipate", "预判"], ["invisible", "看不见的"], ["communicate", "交流"], ["accurate", "精准的"], ["depend", "取决于"], ["hesitation", "犹豫"], ["roster", "名单"], ["overconfident", "过度自信的"], ["protest", "抗议"], ["desire", "渴望"], ["survey", "调查"], ["ethic", "职业道德/准则"], ["ability", "能力"], ["physical", "身体的"], ["determine", "决定"], ["criticism", "批评"], ["failure", "失败"], ["committed", "投入的"], ["overtake", "超过"], ["consistent", "一致的/稳定的"], ["measure", "测量"], ["strength", "力量"], ["encourage", "鼓励"], ["maximum", "最大的"], ["exaggerate", "夸大"], ["stubborn", "固执的"], ["persistence", "坚持"]]}, {"n": 4, "title": "My Disastrous First Job", "body": ["The help-wanted sign said \"friendly team, flexible hours.\" What the café actually offered, I discovered, was **minimum** wage, a **grumpy** manager, and a coffee machine older than my parents.", "I took the job to **afford** a summer trip and to gain what adults mysteriously call \"experience.\" My first shift was a **disaster** in three acts. Act one: I **misread** an order and served **decaf** to a man who **claimed**, loudly, that I had ruined his entire week. Act two: I dropped a tray of glasses, and the crash **echoed** through the café like **applause**. Act three: I gave a customer change for fifty when she had paid with twenty, creating a cash **shortage** I had to explain at closing.", "My manager, Rosa, watched all this with the calm of a woman who had seen a **generation** of teenagers **destroy** her glassware. Instead of firing me, she gave me the single most useful piece of **criticism** I have ever received: \"You are slow because you are trying to be fast. **Precision** first. Speed is a **consequence**.\"", "She was right. When I stopped rushing, mistakes **declined** sharply. I learned to **operate** the espresso machine, to keep the milk at the right **temperature**, and to handle the morning rush without wanting to hide in the storage room. I even learned the strange **psychology** of customers: the ones who **demand** the most are often lonely, and a little patience can **transform** them from enemies into **regulars** who leave generous **tips**.", "By August, Rosa let me train a new hire, a boy so nervous he apologized to the **furniture**. Watching him repeat my exact mistakes was oddly **satisfying** — and educational. Explaining a skill, I discovered, forces you to actually **understand** it.", "The trip I finally paid for lasted ten days. The lessons have lasted **considerably** longer. I learned that money is easy to **calculate** and hard to earn. I learned that \"unskilled\" work is a myth **invented** by people who have never survived a Saturday shift. Most of all I learned to treat every cashier and waiter with the respect of someone who knows exactly how difficult it is to smile at strangers for eight **consecutive** hours — a lesson I **sincerely** believe every teenager should learn behind a counter, where **theory** ends and reality, in a **permanent** cloud of coffee steam, begins."], "gloss": [["minimum", "最低的"], ["grumpy", "脾气坏的"], ["afford", "负担得起"], ["disaster", "灾难"], ["misread", "看错"], ["decaf", "无咖啡因咖啡"], ["claim", "声称"], ["echo", "回响"], ["applause", "掌声"], ["shortage", "短缺"], ["generation", "一代人"], ["destroy", "毁坏"], ["criticism", "批评"], ["precision", "精确"], ["consequence", "结果"], ["decline", "下降"], ["operate", "操作"], ["temperature", "温度"], ["psychology", "心理"], ["demand", "要求"], ["transform", "转变"], ["regular", "常客"], ["tip", "小费"], ["furniture", "家具"], ["satisfying", "令人满足的"], ["understand", "理解"], ["considerably", "相当地"], ["calculate", "计算"], ["invent", "发明/编造"], ["consecutive", "连续的"], ["sincerely", "真诚地"], ["theory", "理论"], ["permanent", "永久的"]]}, {"n": 5, "title": "The Great Dumpling Experiment", "body": ["Every family has one **recipe** that is treated like a national **treasure**. In mine, it is my grandmother's dumplings. Last month, five thousand kilometers from her kitchen, I **attempted** to make them myself — from memory.", "The first **obstacle** was shopping. The **supermarket** had no proper dumpling wrappers, so I bought **flour** to make my own **dough**. Online videos made it look simple: **combine** flour and water, knead, rest, roll. My version produced something with the **texture** of wet cement. I **abandoned** batch one, **adjusted** the water, and tried again. Batch two was **acceptable**, if slightly thick.", "The filling required more **substitution**. I could not find the right cabbage, so I used a local **variety** and hoped for the best. I **chopped**, **seasoned**, and mixed by hand the way Grandma insisted was **essential** — \"a spoon cannot feel when it is ready,\" she always said, a claim I had **previously** filed under superstition.", "Then came folding. Grandma's dumplings are small **sculptures**, perfectly **identical**, standing in proud rows. Mine looked like they had survived an **earthquake**: some burst open, leaking **liquid**; others were **swollen** on one side. My roommate, drawn by the smell, offered **encouragement** through laughter.", "The boiling stage revealed my worst **error**. I had made the wrappers too thin at the edges and too thick in the middle, so half the dumplings **dissolved** into an **accidental** soup while the rest stayed **raw** at the center. Final **outcome**: eleven survivors out of forty.", "Here is the strange part — those eleven were delicious. Or perhaps \"delicious\" is not **precise**. They tasted like **effort** and homesickness, which is its own **flavor**. I **photographed** them and sent the picture home. Grandma studied it with the **intensity** of a scientist examining a new **species**, then delivered her **verdict**: \"The folds are wrong. The spirit is right.\"", "She then did something she had never done: dictated the actual recipe with real **quantities**, while my aunt typed. It became a family **document** — three generations of guesses finally written down.", "I have made dumplings four times since. Each batch shows **measurable** improvement, and my **technique** slowly grows less embarrassing. But I have stopped chasing perfection. Some recipes are not really **instructions** for food. They are instructions for remembering people, and the **occasional** ugly dumpling keeps the memory honest — proof that love, unlike cooking, requires no **expertise** whatsoever, only the willingness to make a **glorious** mess and try again."], "gloss": [["recipe", "食谱"], ["treasure", "珍宝"], ["attempt", "尝试"], ["obstacle", "障碍"], ["supermarket", "超市"], ["flour", "面粉"], ["dough", "面团"], ["combine", "混合"], ["texture", "质地"], ["abandon", "放弃"], ["acceptable", "可接受的"], ["substitution", "替代"], ["variety", "品种"], ["chop", "切碎"], ["season", "调味"], ["essential", "必要的"], ["previously", "先前"], ["sculpture", "雕塑"], ["identical", "一模一样的"], ["earthquake", "地震"], ["liquid", "液体"], ["swollen", "肿胀的"], ["encouragement", "鼓励"], ["error", "错误"], ["dissolve", "溶解/化开"], ["accidental", "意外的"], ["raw", "生的"], ["outcome", "结果"], ["precise", "精确的"], ["flavor", "味道"], ["photograph", "拍照"], ["intensity", "专注/强度"], ["species", "物种"], ["verdict", "裁决"], ["quantity", "数量"], ["document", "文件"], ["measurable", "可测量的"], ["technique", "技巧"], ["instruction", "说明"], ["occasional", "偶尔的"], ["expertise", "专业技能"], ["glorious", "光荣的/极好的"]]}, {"n": 6, "title": "Route 66, Sort Of", "body": ["The plan was simple: three friends, one **ancient** car, and a five-day road trip before everyone **scattered** for the summer. The **reality** included two flat tires, one **thunderstorm**, and a goat.", "We divided the jobs by **personality**. Maya, the organized one, built a **detailed** schedule with **estimated** arrival times. Ben handled music and snacks, his two areas of **genuine** expertise. I was the **navigator**, a role I **performed** with confidence right up until I confused east with west and added three hours to day one.", "Maya's schedule did not **survive** the first afternoon. A **bridge** was closed, forcing a long **detour** through farmland, where we met the goat — standing in the middle of the road with the calm **authority** of a traffic officer. It examined our car, **declined** to move for ten full minutes, then wandered off. Ben has thirty photos of this **incident**.", "The **breakdown** happened on day three, in a town so small its only restaurant was also the post office. A **mechanic** named Earl **diagnosed** the problem — a dying battery — and fixed it while telling us his entire life **biography**. City people, he said, always rush **elsewhere**; the best things happen where the map looks **empty**. We rolled our eyes. He turned out to be **entirely** right.", "Because of Earl's repair and another **delay**, we reached the canyon **viewpoint** at sunset instead of noon — the **precise** hour when the rocks turn gold and **violet**. Maya, keeper of the ruined schedule, stared at the **scenery** and said quietly, \"We could not have planned this better by planning it better.\"", "That sentence became the **motto** of the whole trip. We stopped defending the **original** plan and started collecting **accidents**: a roadside museum of **rusty** farm machines, a diner where the owner **insisted** we try pie \"on the house,\" a **campsite** where we watched a **spectacular** storm from inside the car, windows down one **inch**, feeling brave.", "Five days **stretched** into seven. The car survived; the friendship, tested by close quarters and bad directions, grew **tougher**. Now, when adults ask what I want from travel, I do not say beaches or landmarks. I say: a good companion, a loose plan, and enough **flexibility** to let the road **rearrange** it — plus, if the **universe** is generous, one **unforgettable** goat."], "gloss": [["ancient", "老旧的/古老的"], ["scatter", "分散"], ["reality", "现实"], ["thunderstorm", "雷暴"], ["personality", "性格"], ["detailed", "详细的"], ["estimated", "预计的"], ["genuine", "真正的"], ["navigator", "领航员"], ["perform", "履行/表演"], ["survive", "幸存"], ["bridge", "桥"], ["detour", "绕行"], ["authority", "权威"], ["decline", "拒绝"], ["incident", "事件"], ["breakdown", "抛锚/故障"], ["mechanic", "修理工"], ["diagnose", "诊断"], ["biography", "生平"], ["elsewhere", "别处"], ["entirely", "完全地"], ["delay", "延误"], ["viewpoint", "观景点"], ["violet", "紫色"], ["scenery", "风景"], ["motto", "座右铭"], ["original", "原来的"], ["rusty", "生锈的"], ["insist", "坚持"], ["campsite", "营地"], ["spectacular", "壮观的"], ["inch", "英寸"], ["stretch", "延长"], ["tough", "坚韧的"], ["flexibility", "灵活性"], ["rearrange", "重新安排"], ["universe", "宇宙"], ["unforgettable", "难忘的"]]}, {"n": 7, "title": "The Week I Broke Up With My Phone", "body": ["The **statistics** shocked me into action: my screen-time report said six hours and twelve minutes per day. **Multiply** that by a year and I was donating three full months of my life to a glowing **rectangle**.", "So I designed an **experiment**: seven days of strict limits. No phone at meals, none after ten, and every **notification** switched off except calls. I **announced** the plan publicly — research shows a public **commitment** makes people far less likely to **cheat**.", "Day one felt like losing a **limb**. My hand kept reaching for a **device** that was locked in a drawer, an automatic **gesture** repeated, by my count, over forty times. **Psychologists** call this a \"phantom habit\": the brain expects a small **reward** — a like, a message, anything **novel** — and grows restless when the **supply** stops. Each check delivers a drop of **dopamine**, which is why the habit is so hard to **resist** and why app designers work so hard to **strengthen** it. The **infinite** scroll has no natural ending; **autoplay** removes the moment of **decision**; red badges create false **urgency**. None of this is an accident. It is **engineering**.", "By day three, the discomfort faded and something odd **emerged**: time. Enormous, empty stretches of it. I finished a novel that had **occupied** my shelf for a year. I cooked. I noticed my sister is actually funny. Boredom, it turns out, is not an emergency; it is the **launchpad** of every interesting thought I had that week.", "Day five brought the honest discovery: my problem was not the phone but what I used it to **avoid** — silence, homework, and my own thoughts. A device is merely an **exit** door; I was the one running through it every ninety seconds.", "I will not **exaggerate** the ending. On day eight I scrolled again, and the old pull remains. But three changes survived: notifications stayed off, the phone sleeps outside my bedroom, and my average is down to two hours. The goal was never **elimination** — a phone is too **useful** for that. The goal was **reversal**: I decide when to pick it up, instead of being **summoned**. Screens make excellent **servants** and terrible masters, and the entire **battle**, I learned, is fought in the half-second before your hand moves — the only moment when you, not the **algorithm**, are still in charge."], "gloss": [["statistics", "统计数据"], ["multiply", "乘"], ["rectangle", "长方形"], ["experiment", "实验"], ["notification", "通知"], ["announce", "宣布"], ["commitment", "承诺"], ["cheat", "作弊/违规"], ["limb", "肢体"], ["device", "设备"], ["gesture", "动作/手势"], ["psychologist", "心理学家"], ["reward", "奖赏"], ["novel", "新奇的/小说"], ["supply", "供应"], ["dopamine", "多巴胺"], ["resist", "抵抗"], ["strengthen", "加强"], ["infinite", "无限的"], ["autoplay", "自动播放"], ["decision", "决定"], ["urgency", "紧迫感"], ["engineering", "工程设计"], ["emerge", "出现"], ["occupy", "占据"], ["launchpad", "发射台/起点"], ["avoid", "回避"], ["exit", "出口"], ["exaggerate", "夸大"], ["elimination", "消除"], ["useful", "有用的"], ["reversal", "逆转"], ["summon", "召唤"], ["servant", "仆人"], ["battle", "战斗"], ["algorithm", "算法"]]}, {"n": 8, "title": "When Gaming Became a Classroom", "body": ["My parents spent years calling video games a waste of time. Then my little brother's surgeon mentioned that studies **associate** gaming with faster **visual** processing, and suddenly the family **debate** needed new **ammunition**.", "The truth, as usual, sits somewhere in the **boring** middle. Games are neither poison nor **medicine**; they are a powerful tool whose **impact** depends on the dose and the player.", "Consider what a **complex** strategy game actually **demands**. You manage limited **resources**, weigh short-term gains against long-term **investment**, and **revise** your plan the instant new information arrives. When our history teacher wanted to explain failed empires, she borrowed **vocabulary** from the games we already knew: overextension, supply lines, **economic** collapse. Half the class understood **instantly**.", "Multiplayer games add a social **layer**. Leading a team of strangers toward one **objective** requires clear communication, fast **coordination**, and calm under pressure — the same **qualities** listed in every job advertisement. My friend Elena, painfully shy in person, spent two years leading a fifty-player online **guild**. She scheduled events across five time zones, settled **disputes** between adults twice her age, and learned to give criticism without starting wars. Last month she used that exact experience in a scholarship **interview**. She got it.", "Of course, the dark side is real. Game companies **employ** teams whose entire job is keeping you playing: daily rewards **punish** absence, and \"just one more match\" is a carefully **constructed** illusion. Some players slide into genuine **addiction**, sacrificing sleep, grades, and friendships. The World Health Organization now lists gaming **disorder** as an official **condition** — rare, but serious enough that **denial** helps nobody.", "So our family negotiated a **treaty** instead of a ban. Weeknights are for homework; weekend gaming is unlimited until it **interferes** with sleep or sport, at which point the **privilege** shrinks. My brother accepted the terms with the **grace** of a defeated general — then **optimized** his weekend schedule with a spreadsheet, which rather proved the point about games teaching **planning**.", "My parents still do not love the hobby. But they have stopped treating it as the enemy and started treating it like fire: **valuable** when contained, dangerous when it spreads, and much easier to manage with **honest** conversation than with **panic**."], "gloss": [["associate", "联系"], ["visual", "视觉的"], ["debate", "辩论"], ["ammunition", "弹药/论据"], ["boring", "乏味的"], ["medicine", "药"], ["impact", "影响"], ["complex", "复杂的"], ["demand", "要求"], ["resource", "资源"], ["investment", "投资"], ["revise", "修改"], ["vocabulary", "词汇"], ["economic", "经济的"], ["instantly", "立刻"], ["layer", "层面"], ["objective", "目标"], ["coordination", "协调"], ["quality", "品质"], ["guild", "公会"], ["dispute", "纠纷"], ["interview", "面试"], ["employ", "雇用"], ["punish", "惩罚"], ["construct", "构建"], ["addiction", "成瘾"], ["disorder", "障碍/疾病"], ["condition", "疾病/状况"], ["denial", "否认"], ["treaty", "条约"], ["interfere", "干扰"], ["privilege", "特权"], ["grace", "风度"], ["optimize", "优化"], ["planning", "规划"], ["valuable", "有价值的"], ["honest", "诚实的"], ["panic", "恐慌"]]}, {"n": 9, "title": "Why Your Brain Loves a Good Story", "body": ["Here is a strange fact: humans **routinely** forget lists, dates, and instructions, yet **recall** stories they heard once, years ago. This is not a **flaw** in the brain. It is a clue about how memory actually **functions**.", "For most of human history, there were no books. Knowledge had to be **transmitted** by voice, and a plain list of facts is almost impossible to **retain**. So our ancestors wrapped important lessons — which plants **cure**, which animals **threaten** — inside stories with characters and danger. The **narrative** was the **container**; the survival information was the **cargo**.", "Modern **neuroscience** now explains why this works. When you hear a dry statistic, only the language **regions** of your brain **activate**. But when you hear a story, your brain **behaves** as if the events were happening to you. Describe a character running in **terror**, and the listener's motion and emotion **circuits** light up too. The story is **essentially** a **simulation**, and the brain treats **simulated** experience almost like real experience — which is why a sad film can produce real tears.", "This has a practical **implication** for anyone trying to learn. Facts **attached** to a story, an image, or an emotion are **dramatically** easier to remember than facts floating alone. Good teachers know this **instinctively**. They do not **recite** the causes of a war; they tell you about one soldier, one letter, one decision, and let the larger lesson **arrive** through the side door of feeling.", "The effect can also be **exploited**. Advertisers rarely **compare** products with honest data, because data is **forgettable**. Instead they sell a tiny story — a family reunited, a **rival** defeated — and **attach** it to a car or a soft drink. Politicians do the same, replacing complicated policy with a single **vivid** anecdote. Understanding this makes you a harder **target**; when a message feels suspiciously moving, it is worth asking what the story is quietly **persuading** you to believe.", "You can turn the same tool to your **advantage**. Struggling to memorize vocabulary? Do not stare at a **column** of words. Build a small, **absurd** scene that **connects** them, the sillier the better — absurdity is **memorable**. Facing a speech? Do not **assemble** bullet points; arrange your ideas as a **journey** with a beginning, a **crisis**, and a resolution.", "The lesson is oddly **liberating**. Your memory is not weak; it is simply **selective**, tuned by **evolution** to hold what feels alive. Give it a story, and it will hold on for a lifetime — long after the plain facts have quietly **evaporated**."], "gloss": [["routinely", "经常地"], ["recall", "回想起"], ["flaw", "缺陷"], ["function", "运作"], ["transmit", "传递"], ["retain", "保留"], ["cure", "治愈"], ["threaten", "威胁"], ["narrative", "叙事"], ["container", "容器"], ["cargo", "货物"], ["neuroscience", "神经科学"], ["region", "区域"], ["activate", "激活"], ["behave", "表现"], ["terror", "恐惧"], ["circuit", "回路"], ["essentially", "本质上"], ["simulation", "模拟"], ["simulate", "模拟"], ["implication", "含义"], ["attach", "附加"], ["dramatically", "显著地"], ["instinctively", "本能地"], ["recite", "背诵"], ["arrive", "到达"], ["exploit", "利用"], ["compare", "比较"], ["forgettable", "易忘的"], ["rival", "对手"], ["vivid", "生动的"], ["target", "目标"], ["persuade", "说服"], ["advantage", "优势"], ["column", "一列"], ["absurd", "荒谬的"], ["connect", "连接"], ["memorable", "难忘的"], ["assemble", "组合"], ["journey", "旅程"], ["crisis", "危机"], ["liberating", "使人自由的"], ["selective", "有选择性的"], ["evolution", "进化"], ["evaporate", "蒸发"]]}, {"n": 10, "title": "The Truth About Sleep", "body": ["Teenagers are famous for two things: **complaining** about being tired and **refusing** to go to bed. Science, it turns out, largely takes their side — the **biology** is genuinely against them.", "During **puberty**, the body's internal clock shifts. The hormone that triggers sleepiness gets **released** two hours later than it does in adults. This is why ordering a fifteen-year-old to sleep at nine is like ordering an adult to sleep at seven: the **instruction** ignores **biological** reality. Yet most schools begin early, **forcing** students to wake during their deepest sleep — a **schedule** sleep scientists describe, without much **exaggeration**, as a form of mild **torture**.", "The **consequences** are more serious than yawning. During deep sleep, the brain **consolidates** the day's learning, moving fragile new memories into permanent storage. Skip it, and yesterday's studying partly **dissolves**. In one **experiment**, students who slept after learning **retained** far more than those who stayed awake — the **sacrifice** of an all-night study session, ironically, **erases** much of what it was meant to save.", "Sleep also **regulates** emotion. The tired brain **overreacts**: minor problems feel like **catastrophes**, and self-control **weakens**. Anyone who has snapped at a friend after a bad night has **witnessed** this **mechanism** directly. Chronic sleep loss is strongly **linked** to anxiety and low mood, which is why \"just sleep on it\" is not a lazy cliché but sound **neurological** advice.", "Then there is the body. During sleep the immune system **repairs** itself, hormones that control appetite **rebalance**, and **muscle** recovers from exercise. Athletes who **prioritize** sleep improve faster than those who train harder but rest less — a fact many young players find **impossible** to believe until they test it.", "None of this **requires** expensive solutions. The most **effective** changes are almost insultingly simple. Keep a **consistent** bedtime, even on weekends. **Dim** the lights and abandon screens an hour before bed, since **artificial** blue light **delays** the sleep hormone. Keep the room cool and dark. Avoid caffeine after **midday**; it lingers in the body far longer than people **assume**.", "The **irony** is that a **generation** obsessed with performance — grades, sport, appearance — routinely sacrifices the one free activity that **enhances** all three. Sleep is not the **reward** you earn after the work. It is the **invisible** stage on which tomorrow's work quietly gets done."], "gloss": [["complain", "抱怨"], ["refuse", "拒绝"], ["biology", "生物学"], ["puberty", "青春期"], ["release", "释放"], ["instruction", "指令"], ["biological", "生物的"], ["force", "迫使"], ["schedule", "时间表"], ["exaggeration", "夸张"], ["consequence", "后果"], ["consolidate", "巩固"], ["dissolve", "消散"], ["experiment", "实验"], ["retain", "保留"], ["sacrifice", "牺牲"], ["erase", "抹去"], ["regulate", "调节"], ["overreact", "反应过度"], ["catastrophe", "灾难"], ["weaken", "削弱"], ["witness", "目睹"], ["mechanism", "机制"], ["link", "关联"], ["neurological", "神经的"], ["repair", "修复"], ["rebalance", "重新平衡"], ["muscle", "肌肉"], ["prioritize", "优先考虑"], ["impossible", "不可能的"], ["require", "需要"], ["effective", "有效的"], ["consistent", "规律的"], ["dim", "调暗"], ["artificial", "人造的"], ["delay", "延迟"], ["midday", "中午"], ["assume", "以为"], ["irony", "讽刺"], ["generation", "一代人"], ["enhance", "增强"], ["reward", "奖赏"], ["invisible", "看不见的"]]}, {"n": 11, "title": "The Bystander Problem", "body": ["In 1964, a shocking claim spread through New York: dozens of people supposedly heard a woman being attacked and did nothing. The details were later found to be **exaggerated**, but the story launched a serious scientific **investigation** into a real and **disturbing** phenomenon — one that could **involve** any of us.", "Psychologists call it the \"bystander effect,\" and it produces a **counterintuitive** rule: the more people who **witness** an emergency, the less likely any single person is to help. Alone, you feel total **responsibility**. In a crowd, that responsibility gets **divided** until each person carries almost none — a mental trick researchers named \"**diffusion** of responsibility.\"", "A famous **experiment** demonstrated it cleanly. Students filled out forms while smoke slowly **filtered** into the room. Alone, most **reacted** within seconds. But seated with **actors** told to ignore the smoke, the same students often sat still, coughing, waiting — because everyone was quietly **scanning** everyone else for **clues** about how to behave. If no one else looks alarmed, we **conclude** there is no emergency, even as the evidence **accumulates**.", "Understanding the effect is the first step to **defeating** it. Once you know the trap exists, you can **consciously** **override** it. Rescue workers give one **consistent** piece of advice for a crisis: never shout \"somebody help.\" A **vague** appeal to a crowd reaches no one. Instead, point at one **specific** person and give one clear **command** — \"You, in the blue jacket, call an ambulance.\" The moment responsibility becomes personal, it **transforms** the bystander from a passive spectator into an active **participant**.", "The same **principle** works in reverse for anyone in danger. Do not beg the crowd; **assign** a task to an **individual**. Direct **eye contact** and a specific request break the paralysis for both of you.", "The bystander effect is not evidence that people are cruel. In every study, participants who failed to act reported **genuine** distress; they wanted to help but were frozen by **uncertainty** and the strange **assumption** that inaction by others meant everything was fine. The real lesson is **humbling** and useful at once: good intentions are not enough. Courage in a crowd is not something you simply possess. It is something you **prepare** — by knowing, in advance, exactly how ordinary minds fail, so that yours does not."], "gloss": [["exaggerate", "夸大"], ["investigation", "调查"], ["disturbing", "令人不安的"], ["involve", "牵涉"], ["counterintuitive", "反直觉的"], ["witness", "目击"], ["responsibility", "责任"], ["divide", "分割"], ["diffusion", "扩散"], ["experiment", "实验"], ["filter", "渗入"], ["react", "反应"], ["actor", "演员"], ["scan", "扫视"], ["clue", "线索"], ["conclude", "断定"], ["accumulate", "累积"], ["defeat", "击败"], ["consciously", "有意识地"], ["override", "推翻/克服"], ["consistent", "一致的"], ["vague", "模糊的"], ["specific", "具体的"], ["command", "命令"], ["transform", "转变"], ["participant", "参与者"], ["principle", "原则"], ["assign", "分派"], ["individual", "个人"], ["genuine", "真实的"], ["uncertainty", "不确定"], ["assumption", "假设"], ["humbling", "令人谦卑的"], ["prepare", "准备"]]}, {"n": 12, "title": "Why We Buy Things We Don't Need", "body": ["Walk into any large store and you enter a space **engineered** with a single **purpose**: to make you spend more than you **intended**. Almost nothing about the **layout** is accidental, and understanding the **tricks** is the best **defense** against them.", "Start at the entrance. Most supermarkets place flowers and fresh fruit first, because bright colors and pleasant smells put shoppers in a **generous** mood. Milk and other **essentials** sit at the very back, **forcing** you to walk past hundreds of **tempting** products you did not come to buy. The path itself is a **strategy**.", "Then there is the **psychology** of price. A jacket marked \"was 80, now 40\" feels like a **bargain**, but the original number may have been **invented** purely to make the second look **attractive**. This is the \"anchor\" effect: the first figure you see **shapes** everything that follows. Restaurants use it too, placing one **absurdly** expensive dish on the menu so the merely costly ones seem **reasonable** by **comparison**.", "Retailers also **exploit** the fear of missing out. \"Only three left\" and \"offer ends tonight\" create artificial **urgency** that **overrides** careful thinking. A **countdown** clock can turn a calm shopper into an **impulsive** one within seconds, because the brain **treats** a possible loss as more painful than an equal **gain** — a **bias** so reliable that entire industries are built on it.", "Even music is a **weapon**. Slow songs make people wander and linger; fast songs move them through quickly on busy days. Stores adjust the **tempo** to their needs, and shoppers almost never **notice** the **manipulation** happening in the background of their own decisions.", "None of this means shopping is evil or that you are foolish for being **influenced**. These techniques work on **virtually** everyone, including the psychologists who study them. The point is simply **awareness**. A shopper who **recognizes** the anchor, the false **deadline**, and the strategic **layout** regains a measure of control.", "The most powerful **counter-strategy** is almost comically simple: make a list, and buy only what is on it. Write down what you **genuinely** need before you enter, and the carefully **designed** environment loses most of its power. The store spends millions to **manipulate** your attention. A scrap of paper and a little **discipline**, it turns out, is often enough to win."], "gloss": [["engineer", "精心设计"], ["purpose", "目的"], ["intend", "打算"], ["layout", "布局"], ["trick", "花招"], ["defense", "防御"], ["generous", "慷慨的"], ["essentials", "必需品"], ["force", "迫使"], ["tempting", "诱人的"], ["strategy", "策略"], ["psychology", "心理学"], ["bargain", "划算的东西"], ["invent", "编造"], ["attractive", "有吸引力的"], ["shape", "塑造"], ["absurdly", "荒谬地"], ["reasonable", "合理的"], ["comparison", "比较"], ["exploit", "利用"], ["urgency", "紧迫感"], ["override", "压倒"], ["countdown", "倒计时"], ["impulsive", "冲动的"], ["treat", "对待"], ["gain", "收益"], ["bias", "偏见"], ["weapon", "武器"], ["tempo", "节奏"], ["notice", "注意到"], ["manipulation", "操纵"], ["influence", "影响"], ["virtually", "几乎"], ["awareness", "意识"], ["recognize", "识别"], ["deadline", "期限"], ["counter-strategy", "反制策略"], ["genuinely", "真正地"], ["design", "设计"], ["manipulate", "操纵"], ["discipline", "自制力"]]}, {"n": 13, "title": "The Octopus: An Alien on Earth", "body": ["If you wanted to design a truly **alien** creature, you could hardly do better than the octopus. It is an animal so **bizarre** that biologists sometimes half-joke it seems to have arrived from another planet.", "Consider its **nervous** system. A human keeps most **neurons** in one central brain. An octopus **distributes** two-thirds of its neurons into its eight arms, so each arm can taste, touch, and partly \"**decide**\" on its own. A severed arm will still reach for food. In a real sense, the animal thinks with its entire body — a **radically** different **arrangement** from anything with a backbone.", "Its skin is equally **astonishing**. Millions of tiny cells let the octopus change color and **pattern** in **fractions** of a second, **producing** camouflage so perfect it can **vanish** against coral, sand, or rock. The strangest part: octopuses are almost certainly **colorblind**, yet somehow match colors they cannot see. How they **achieve** this remains an unsolved **puzzle**, and researchers **openly** admit they do not fully understand it.", "Then comes the **intelligence**, which is genuinely unsettling. Captive octopuses **solve** mazes, open jars, and **recognize** individual keepers, treating some with affection and others — for reasons of their own — with **hostility**. One famously **squirted** water at a **particular** staff member each time she passed. Others have **escaped** their tanks at night, crossed the floor, raided a neighboring tank for a snack, and returned before morning, leaving keepers to **puzzle** over the mysterious **disappearance**.", "What makes this so **remarkable** is the evolutionary **distance** involved. The octopus's intelligence **evolved** completely **independently** from ours. Our last common **ancestor** was a **primitive** worm-like creature with no real brain, meaning octopus intelligence is a totally separate **invention** of nature — a second, **parallel** experiment in how to build a mind. Studying it is the closest thing we have to meeting an intelligent alien without leaving Earth.", "There is, however, a sad **detail**. The octopus is **brilliant** but tragically short-lived, most species surviving only a year or two. The mother guards her eggs with total **devotion**, stops eating, and dies soon after they **hatch**. All that intelligence is **compressed** into a single, brief, solitary lifetime, with no chance to pass wisdom to the next **generation**.", "Perhaps that is the most **humbling** lesson the octopus offers. Intelligence on Earth is not a single ladder with humans at the top. It is a wild, branching **experiment**, and nature has run it more than once — arriving, along a completely separate path, at a mind almost as **curious** and clever as our own."], "gloss": [["alien", "外星的"], ["bizarre", "怪异的"], ["nervous", "神经的"], ["neuron", "神经元"], ["distribute", "分布"], ["decide", "决定"], ["radically", "根本地"], ["arrangement", "布置/结构"], ["astonishing", "惊人的"], ["pattern", "图案"], ["fraction", "片刻/分数"], ["produce", "产生"], ["vanish", "消失"], ["colorblind", "色盲的"], ["achieve", "做到"], ["puzzle", "谜/困惑"], ["openly", "公开地"], ["intelligence", "智力"], ["solve", "解决"], ["recognize", "认出"], ["hostility", "敌意"], ["squirt", "喷射"], ["particular", "特定的"], ["escape", "逃脱"], ["disappearance", "消失"], ["remarkable", "非凡的"], ["distance", "距离"], ["evolve", "进化"], ["independently", "独立地"], ["ancestor", "祖先"], ["primitive", "原始的"], ["invention", "发明"], ["parallel", "平行的"], ["detail", "细节"], ["brilliant", "聪明的"], ["devotion", "奉献"], ["hatch", "孵化"], ["compress", "压缩"], ["generation", "一代"], ["humbling", "令人谦卑的"], ["experiment", "实验"], ["curious", "好奇的"]]}, {"n": 14, "title": "The Country That Runs on Volcanoes", "body": ["Iceland is a small island near the Arctic Circle, and by ordinary logic it should be a cold, difficult place to live. Instead it has become a **fascinating** example of how a nation can turn a harsh **environment** into an **extraordinary** advantage.", "The secret lies underground. Iceland sits on a **boundary** between two tectonic plates, which makes it violently **volcanic**. Most countries would treat such **geology** as a pure **threat** — and the volcanoes are indeed dangerous. But Icelanders learned to **harvest** the heat beneath their feet, an energy source known as **geothermal** power.", "The **scale** of this is hard to **exaggerate**. Nearly every home is warmed by hot water pumped directly from the ground, so heating produces almost no **pollution**. Combined with **abundant** rivers that drive **hydroelectric** stations, the country generates virtually all of its electricity from **renewable** sources — a **statistic** that leaves visiting engineers slightly stunned.", "The benefits **extend** into daily life in charming ways. Because heat is so cheap, Icelanders keep public swimming pools warm all year, and these pools **function** as the true social **centers** of the nation, where neighbors gather to **debate** politics in the steam while snow falls around them. Some towns even run hot water beneath the **pavements** to melt ice automatically — a small **luxury** that would be **unthinkable** almost anywhere else.", "There is a **scientific** bonus, too. The **combination** of clean energy and a small, isolated **population** has turned the whole island into a kind of natural **laboratory**. Researchers **experiment** with capturing carbon dioxide and pumping it underground, where **chemical** reactions slowly turn the gas into solid rock — a **promising**, if still **experimental**, method of fighting climate change.", "Iceland is not a paradise, and its people would be the first to **resist** that label. The weather is **brutal**, prices are high, and life on a volcano carries **permanent** risk; a single large eruption can **paralyze** air travel across a continent, as the world discovered in 2010.", "Yet the wider lesson is genuinely **inspiring**. The same forces that make Iceland dangerous also make it **thrive**. A nation once among Europe's poorest **transformed** its greatest **threat** into its greatest **resource**, not by **conquering** nature but by learning, with patience and cleverness, to **cooperate** with it — proof that geography is rarely a **destiny** written in stone."], "gloss": [["fascinating", "引人入胜的"], ["environment", "环境"], ["extraordinary", "非凡的"], ["boundary", "边界"], ["volcanic", "火山的"], ["geology", "地质"], ["threat", "威胁"], ["harvest", "收获/采集"], ["geothermal", "地热的"], ["scale", "规模"], ["exaggerate", "夸大"], ["pollution", "污染"], ["abundant", "丰富的"], ["hydroelectric", "水力发电的"], ["renewable", "可再生的"], ["statistic", "统计数字"], ["extend", "延伸"], ["function", "起作用"], ["center", "中心"], ["debate", "辩论"], ["pavement", "人行道"], ["luxury", "奢侈"], ["unthinkable", "不可思议的"], ["scientific", "科学的"], ["combination", "结合"], ["population", "人口"], ["laboratory", "实验室"], ["experiment", "实验/做实验"], ["chemical", "化学的"], ["promising", "有前景的"], ["experimental", "实验性的"], ["resist", "抗拒"], ["brutal", "残酷的"], ["permanent", "永久的"], ["paralyze", "使瘫痪"], ["inspiring", "鼓舞人心的"], ["thrive", "繁荣"], ["transform", "改变"], ["threat", "威胁"], ["resource", "资源"], ["conquer", "征服"], ["cooperate", "合作"], ["destiny", "命运"]]}, {"n": 15, "title": "The Language of Bees", "body": ["For centuries, people saw the beehive as a symbol of mindless work — thousands of identical insects following blind **instinct**. Modern research has **overturned** that image completely, **revealing** one of the most sophisticated **communication** systems in the animal kingdom.", "The **breakthrough** came from a scientist who spent decades patiently **observing** hives. He noticed that when a bee returns from a rich source of food, it does not simply rest. It performs a strange, **repetitive** movement across the honeycomb that other bees crowd around to watch. He named it the \"waggle **dance**,\" and he eventually **decoded** its astonishing meaning.", "The dance is a genuine **map**. The **angle** of the bee's movement, measured against the sun, tells the others the exact **direction** of the food. The **duration** of the waggle tells them the **distance**. A longer dance means a longer flight. In a few seconds of movement, one bee **transmits** precise **coordinates** that its sisters can then follow across kilometers of unfamiliar **landscape** — a feat of **navigation** that stunned the scientists who first **confirmed** it.", "Even more **impressive** is how bees make group decisions. When a colony must choose a new home, **scout** bees inspect **candidate** sites and return to **advertise** their favorites through dancing. A good site earns an **enthusiastic**, energetic dance; a poor one earns a **feeble** one. Rival scouts **compete**, other bees **investigate** the options, and gradually the hive **converges** on the best choice — without any leader, vote, or **argument**. It is **collective** decision-making so effective that computer scientists now **borrow** the **principle** to design search **algorithms**.", "This intelligence exists in a brain smaller than a grain of rice, which forces a **humbling** conclusion. Sophisticated behavior does not always **require** a large brain or **conscious** thought. It can **emerge** from many simple creatures following simple rules, a phenomenon researchers call \"**collective** intelligence.\" No individual bee understands the plan; the **understanding** exists only in the group.", "There is an urgent **postscript**. Bees are in serious **decline** worldwide, threatened by **pesticides**, disease, and vanishing habitat. This matters far beyond honey, because bees **pollinate** a huge share of the crops humans eat. Losing them would **damage** the entire food **supply**. The insect we once dismissed as a mindless worker turns out to be both a marvel of natural **engineering** and a quiet **guardian** of our dinner plates — one we can no longer **afford** to ignore."], "gloss": [["instinct", "本能"], ["overturn", "推翻"], ["reveal", "揭示"], ["communication", "沟通"], ["breakthrough", "突破"], ["observe", "观察"], ["repetitive", "重复的"], ["dance", "舞蹈"], ["decode", "破译"], ["map", "地图"], ["angle", "角度"], ["direction", "方向"], ["duration", "持续时间"], ["distance", "距离"], ["transmit", "传递"], ["coordinates", "坐标"], ["landscape", "地貌"], ["navigation", "导航"], ["confirm", "证实"], ["impressive", "令人印象深刻的"], ["scout", "侦察"], ["candidate", "候选的"], ["advertise", "宣传"], ["enthusiastic", "热情的"], ["feeble", "微弱的"], ["compete", "竞争"], ["investigate", "调查"], ["converge", "汇聚"], ["argument", "争论"], ["collective", "集体的"], ["borrow", "借用"], ["principle", "原理"], ["algorithm", "算法"], ["humbling", "令人谦卑的"], ["require", "需要"], ["conscious", "有意识的"], ["emerge", "产生"], ["understanding", "理解"], ["postscript", "附言"], ["decline", "减少"], ["pesticide", "杀虫剂"], ["pollinate", "授粉"], ["damage", "损害"], ["supply", "供给"], ["engineering", "工程"], ["guardian", "守护者"], ["afford", "承担得起"]]}, {"n": 16, "title": "The Placebo Puzzle", "body": ["Imagine a medicine that contains no active **ingredient** — a simple sugar pill — yet reliably reduces real pain in real patients. It sounds like a fraud, but it is one of the most **thoroughly** documented and genuinely **puzzling** effects in all of medicine: the placebo effect.", "The basic **observation** is simple. Give patients a fake treatment they **believe** is real, and a **significant** number will actually improve. Their pain **eases**, their symptoms **fade**, and in some cases **measurable** biological changes occur. The improvement is not imaginary or merely polite; brain scans reveal that a placebo for pain can trigger the release of the body's own natural **painkillers**. Belief, somehow, becomes **biology**.", "This creates a serious **challenge** for medical research. To prove a new drug truly works, scientists cannot simply give it to patients and watch them recover, because some would improve on **expectation** alone. So they run \"**controlled**\" trials: one group gets the real drug, another gets an **identical** placebo, and neither the patients nor even the doctors know who received which — a **design** called \"double-blind.\" Only if the real drug clearly **outperforms** the placebo is it considered **effective**. The sugar pill, oddly, has become an essential **instrument** of science.", "The effect grows stranger the closer you look. A placebo **injection** works better than a placebo pill, because it feels more serious. Expensive placebos work better than cheap ones. The color of the pill changes its **apparent** effect. Most astonishing of all, the effect can **persist** even when patients are honestly told they are taking a placebo — a finding that **defies** easy **explanation** and keeps researchers **arguing**.", "There is a darker twin, too, called the \"nocebo\" effect. If a patient **expects** harm, negative symptoms can **appear** from a harmless pill. People warned of a side effect frequently **report** experiencing it, even from sugar — proof that **expectation** cuts both ways.", "None of this means illness is imaginary or that positive thinking can **cure** disease; that dangerous **exaggeration** helps no one and can **delay** proper treatment. What the placebo puzzle really **demonstrates** is that the mind and body are far less **separate** than we once assumed. Expectation, **context**, and belief are not decoration around medicine; they are active **ingredients** in it — a **profound** reminder that treating a human being means treating a mind as well as a **mechanism**."], "gloss": [["ingredient", "成分"], ["thoroughly", "彻底地"], ["puzzling", "令人困惑的"], ["observation", "观察"], ["believe", "相信"], ["significant", "显著的"], ["ease", "减轻"], ["fade", "消退"], ["measurable", "可测量的"], ["painkiller", "止痛药"], ["biology", "生理"], ["challenge", "难题"], ["expectation", "预期"], ["controlled", "对照的"], ["identical", "相同的"], ["design", "设计"], ["outperform", "胜过"], ["effective", "有效的"], ["instrument", "工具"], ["injection", "注射"], ["apparent", "表面的"], ["persist", "持续"], ["defy", "使无法"], ["explanation", "解释"], ["argue", "争论"], ["expect", "预期"], ["appear", "出现"], ["report", "报告"], ["cure", "治愈"], ["exaggeration", "夸张"], ["delay", "延误"], ["demonstrate", "表明"], ["separate", "分开的"], ["context", "情境"], ["ingredient", "要素"], ["profound", "深刻的"], ["mechanism", "机制"]]}, {"n": 17, "title": "Learning to Fail Better", "body": ["Somewhere along the way, most students absorb a **toxic** belief: that failure is **shameful**, something to hide. The most successful people alive tend to hold the **opposite** view, and the **contrast** explains a great deal about who eventually **thrives**.", "A famous psychologist spent years studying how people respond to difficulty and identified two basic **mindsets**. People with a \"fixed\" mindset believe ability is **permanent** — you either have talent or you do not. For them, a failure is a **verdict**: proof of their **limit**, evidence they should quit. People with a \"growth\" mindset believe ability can be **developed** through effort. For them, the same failure is merely **feedback**: information about what to practice next.", "The **difference** sounds small but produces **dramatically** different lives. A fixed-mindset student, fearing exposure, **avoids** hard challenges where she might look **incompetent**, and so never grows. A growth-mindset student **pursues** those same challenges precisely because they **stretch** him, treating each **stumble** as a lesson rather than a **sentence**. Over years, the gap between them **widens** into something enormous.", "Consider how experts are actually **produced**. No violinist plays beautifully at first; the early sounds are **painful**. What separates future masters is not the absence of failure but their **relationship** to it. They practice the specific passages they cannot yet play, **deliberately** seeking the edge of their **ability** where mistakes cluster. Comfortable repetition of what you already know feels pleasant but **produces** almost no improvement. Real growth lives in the uncomfortable **zone** of near-constant small failure.", "This has direct **relevance** for anyone learning a language. Students terrified of speaking badly stay silent, and their silence **guarantees** slow progress. Those willing to sound foolish — to **mispronounce**, to use the wrong word, to be corrected — improve far faster, because every **awkward** error **exposes** a gap they can then **repair**. The **willingness** to be temporarily bad is the hidden price of eventually being good.", "None of this **implies** that failure is **automatically** valuable. Failing at the same thing repeatedly while changing nothing is not growth; it is merely **frustration**. The **crucial** ingredient is **reflection**: analyzing what went wrong, forming a specific **adjustment**, and testing it. Failure becomes useful only when it is **converted** into information.", "Perhaps the healthiest thing an adult can teach a young person is to **redefine** the word itself. A failure is not the **opposite** of success; it is an ordinary, necessary **stage** on the road to it. The people we call talented are, more often than not, simply those who **accumulated** the most failures — and had the **wisdom**, and the **stubbornness**, to learn from every single one."], "gloss": [["toxic", "有毒的"], ["shameful", "可耻的"], ["opposite", "相反的"], ["contrast", "对比"], ["thrive", "茁壮成长"], ["mindset", "心态"], ["permanent", "固定的"], ["verdict", "判决"], ["limit", "极限"], ["develop", "发展"], ["feedback", "反馈"], ["difference", "差异"], ["dramatically", "剧烈地"], ["avoid", "回避"], ["incompetent", "无能的"], ["pursue", "追求"], ["stretch", "拉伸/挑战"], ["stumble", "跌倒/失误"], ["sentence", "判决"], ["widen", "扩大"], ["produce", "造就"], ["painful", "痛苦的"], ["relationship", "关系"], ["deliberately", "刻意地"], ["ability", "能力"], ["zone", "区域"], ["relevance", "关联性"], ["guarantee", "保证"], ["mispronounce", "发错音"], ["awkward", "尴尬的"], ["expose", "暴露"], ["repair", "修补"], ["willingness", "意愿"], ["imply", "意味着"], ["automatically", "自动地"], ["frustration", "挫败感"], ["crucial", "关键的"], ["reflection", "反思"], ["adjustment", "调整"], ["convert", "转化"], ["redefine", "重新定义"], ["stage", "阶段"], ["accumulate", "积累"], ["wisdom", "智慧"], ["stubbornness", "固执"]]}, {"n": 18, "title": "Should Robots Take Our Jobs?", "body": ["Every few decades, a new **wave** of technology triggers the same anxious question: will machines leave humans with nothing to do? The latest **version**, driven by **artificial** intelligence, feels especially **threatening** — and the debate deserves a calmer look than headlines usually **permit**.", "History offers some **reassurance**, though not total comfort. Two centuries ago, most people farmed. Machines **eliminated** the vast majority of those jobs, yet mass unemployment did not follow. Instead, entirely new **categories** of work **emerged** that earlier generations could not have **imagined** — jobs in industries that did not yet exist. The **pattern** has **repeated** so often that economists have a name for the fear that \"this time the machines win\": the \"lump of labor\" **fallacy**, the mistaken **assumption** that there is only a fixed **quantity** of work to go around.", "Yet honest observers admit the current **shift** has **troubling** features. Earlier machines mostly replaced physical labor; today's systems increasingly **perform** mental tasks once thought safely human — writing, **translating**, diagnosing, **analyzing**. The **transition**, even if it eventually creates new jobs, could be painful and **uneven**, rewarding those who **adapt** while leaving others **stranded**. A comfortable long-term **average** offers little comfort to someone whose **profession** vanishes this year.", "The most useful **framework** may be to ask what humans do that machines **struggle** to **replicate**. Current AI is remarkably good at tasks with clear rules and abundant data, but it remains weak at genuine **creativity**, emotional **insight**, **ethical** judgment, and **flexible** problem-solving in messy, unpredictable situations. A machine can **generate** a competent essay, but it cannot **comfort** a frightened patient, **inspire** a discouraged team, or decide what a community truly **values**.", "This suggests the wiser **response** is neither **panic** nor **denial**. The jobs most likely to **survive**, and the people most likely to **flourish**, will **combine** technical skill with the deeply human **qualities** machines cannot easily copy. The future probably belongs not to those who **compete** against machines at their own strengths — a losing battle — but to those who learn to **collaborate** with them, letting the tool handle the **repetitive** work while the human **supplies** judgment, meaning, and care.", "The honest **conclusion** is that no one knows the exact **outcome**, and confident **predictions** deserve **suspicion**. What seems clear is that the ability to keep learning — to **acquire** new skills as old ones become **obsolete** — has shifted from a nice **advantage** to a basic **necessity**. In a world of accelerating change, **adaptability** itself may be the most **valuable** and future-proof skill of all."], "gloss": [["wave", "浪潮"], ["version", "版本"], ["artificial", "人工的"], ["threatening", "威胁性的"], ["permit", "允许"], ["reassurance", "宽慰"], ["eliminate", "消除"], ["category", "类别"], ["emerge", "出现"], ["imagine", "想象"], ["pattern", "模式"], ["repeat", "重复"], ["fallacy", "谬论"], ["assumption", "假设"], ["quantity", "数量"], ["shift", "转变"], ["troubling", "令人不安的"], ["perform", "执行"], ["translate", "翻译"], ["analyze", "分析"], ["transition", "过渡"], ["uneven", "不均衡的"], ["adapt", "适应"], ["stranded", "被困的"], ["average", "平均"], ["profession", "职业"], ["framework", "框架"], ["struggle", "难以"], ["replicate", "复制"], ["creativity", "创造力"], ["insight", "洞察"], ["ethical", "道德的"], ["flexible", "灵活的"], ["generate", "生成"], ["comfort", "安慰"], ["inspire", "激励"], ["value", "珍视"], ["response", "回应"], ["panic", "恐慌"], ["denial", "否认"], ["survive", "存活"], ["flourish", "兴旺"], ["combine", "结合"], ["quality", "品质"], ["compete", "竞争"], ["collaborate", "协作"], ["repetitive", "重复的"], ["supply", "提供"], ["conclusion", "结论"], ["outcome", "结果"], ["prediction", "预测"], ["suspicion", "怀疑"], ["acquire", "习得"], ["obsolete", "过时的"], ["advantage", "优势"], ["necessity", "必需"], ["adaptability", "适应能力"], ["valuable", "有价值的"]]}, {"n": 19, "title": "The Cost of Cheap Clothes", "body": ["That five-dollar T-shirt in the shop window is a small **miracle** of modern **industry** — and, on closer inspection, a **troubling** one. Behind its low price lies a complicated global story that most shoppers never **pause** to consider.", "The business is known as \"fast fashion,\" and its **strategy** is speed. Instead of releasing new clothes twice a year, these companies **launch** fresh designs almost weekly, **encouraging** customers to buy constantly and **discard** quickly. A garment might be worn a handful of times before being **replaced**, treated as nearly **disposable**. The **volume** is staggering: the industry now **produces** billions of items a year, far more than the planet can **comfortably** absorb.", "The **environmental** cost is severe. Producing clothing **consumes** enormous quantities of water — a single pair of jeans can **require** thousands of liters. **Synthetic** fabrics shed tiny plastic **fibers** with every wash, which **eventually** reach the ocean, and mountains of unwanted clothes **accumulate** in **enormous** dumps, where cheap materials may take centuries to **decay**. What feels like a harmless purchase carries a hidden **burden** the buyer never sees.", "There is a human **dimension**, too. To keep prices low, much production happens in countries where labor is cheap and **regulation** is weak. Workers, often young women, may **endure** long hours, unsafe **conditions**, and wages barely sufficient to **survive**. A tragic factory collapse in 2013, which killed over a thousand workers, forced the world to briefly **confront** the true price of its **bargains** — though public attention soon **faded**.", "None of this makes the shopper a villain. Cheap clothing exists because it meets a genuine **demand**, and for families on tight budgets, affordable options matter enormously; **lecturing** them about ethics can feel both **unfair** and hollow. The problem is **structural**, not simply personal, and solving it will **require** changes far larger than any individual choice.", "Still, small shifts in **habit** can make a **collective** difference. Buying fewer but better-made items, choosing **secondhand** clothing, repairing instead of replacing, and keeping garments for years rather than weeks all **reduce** the damage. Some designers now **promote** a \"slow fashion\" **philosophy** built around **durability** and **fairness**, though it remains a small **fraction** of the market.", "The wider lesson **extends** well beyond clothes. In a global economy, the true cost of a product is rarely shown on its **label**; it is **quietly** paid somewhere else, by someone else, or by the **environment** itself. Learning to ask \"what is the real price of this?\" is one of the more **valuable** habits a modern **consumer** can **develop**."], "gloss": [["miracle", "奇迹"], ["industry", "工业"], ["troubling", "令人不安的"], ["pause", "停顿"], ["strategy", "策略"], ["launch", "推出"], ["encourage", "鼓励"], ["discard", "丢弃"], ["replace", "替换"], ["disposable", "一次性的"], ["volume", "数量"], ["produce", "生产"], ["comfortably", "舒适地"], ["environmental", "环境的"], ["consume", "消耗"], ["require", "需要"], ["synthetic", "合成的"], ["fiber", "纤维"], ["eventually", "最终"], ["accumulate", "累积"], ["enormous", "巨大的"], ["decay", "腐烂"], ["burden", "负担"], ["dimension", "层面"], ["regulation", "监管"], ["endure", "忍受"], ["condition", "条件"], ["survive", "生存"], ["confront", "直面"], ["bargain", "便宜货"], ["fade", "消退"], ["demand", "需求"], ["lecture", "说教"], ["unfair", "不公平的"], ["structural", "结构性的"], ["require", "需要"], ["habit", "习惯"], ["collective", "集体的"], ["secondhand", "二手的"], ["reduce", "减少"], ["promote", "提倡"], ["philosophy", "理念"], ["durability", "耐用性"], ["fairness", "公平"], ["fraction", "一小部分"], ["extend", "延伸"], ["label", "标签"], ["quietly", "悄悄地"], ["environment", "环境"], ["valuable", "有价值的"], ["consumer", "消费者"], ["develop", "培养"]]}, {"n": 20, "title": "What Maps Don't Tell You", "body": ["A map looks like a simple, honest picture of the world. In **reality**, every map is an **argument** — a set of choices about what to show, what to hide, and what matters. Learning to read that hidden **argument** is a quietly powerful skill.", "Start with an unavoidable problem: the Earth is a **sphere**, and a map is flat. It is mathematically **impossible** to flatten a globe without **distorting** something — either shape, size, distance, or direction must be **sacrificed**. Every map is therefore a **compromise**, and the mapmaker's choice of **compromise** reveals their **priorities**.", "The most famous example is the map that hangs in countless classrooms. Designed centuries ago to help sailors **navigate**, it keeps directions **accurate** but badly **distorts** size, dramatically **enlarging** regions near the poles. On this map, Greenland appears roughly as large as Africa. In fact, Africa is about fourteen times bigger. Generations of students absorbed a subtly **misleading** picture of the world without ever **suspecting** it, because the **familiar** map felt like plain truth.", "These **distortions** are not always **innocent**. For a long time, standard maps placed Europe at the center and the top, an arrangement that **reflected** and quietly **reinforced** a particular view of which regions were **significant**. There is no scientific reason north must be \"up\"; that **convention** is a **cultural** choice, and maps drawn with south on top look **shocking** only because we are so **conditioned** to the **alternative**.", "Modern digital maps carry their own hidden **assumptions**. The route your phone **recommends** reflects choices its designers made — favoring speed, perhaps, over scenery or safety. A search for a place returns some results and **quietly** **omits** others. The map feels **objective**, but an invisible set of **priorities** shapes everything it shows you, and rarely **announces** itself.", "None of this means maps lie or that they are **useless** — far from it. Maps are among humanity's most **valuable** tools, and a **distorted** map is usually far better than none. The point is more **subtle**: a map is not the **territory** itself but an **interpretation** of it, built by people with particular purposes, **limitations**, and **blind** spots.", "The deeper lesson **extends** to almost every source of information we **encounter**. Charts, statistics, news reports, and summaries all **resemble** maps: **simplified** representations that **inevitably** **emphasize** some things and **omit** others. The **educated** response is not **paranoid** distrust but thoughtful awareness — a habit of gently asking, of every neat picture of reality, \"who made this, and what did they choose to leave out?\""], "gloss": [["reality", "现实"], ["argument", "论点"], ["sphere", "球体"], ["impossible", "不可能的"], ["distort", "扭曲"], ["sacrifice", "牺牲"], ["compromise", "折中"], ["priority", "优先事项"], ["navigate", "导航"], ["accurate", "精确的"], ["enlarge", "放大"], ["misleading", "误导的"], ["suspect", "怀疑"], ["familiar", "熟悉的"], ["distortion", "扭曲"], ["innocent", "无害的/无辜的"], ["reflect", "反映"], ["reinforce", "强化"], ["significant", "重要的"], ["convention", "惯例"], ["cultural", "文化的"], ["shocking", "令人震惊的"], ["conditioned", "被制约的"], ["alternative", "替代选择"], ["assumption", "假设"], ["recommend", "推荐"], ["quietly", "悄悄地"], ["omit", "省略"], ["objective", "客观的"], ["priority", "优先"], ["announce", "声明"], ["useless", "无用的"], ["valuable", "宝贵的"], ["distorted", "扭曲的"], ["subtle", "微妙的"], ["territory", "领土/实际地域"], ["interpretation", "解读"], ["limitation", "局限"], ["blind", "盲目的"], ["extend", "延伸"], ["encounter", "遇到"], ["resemble", "类似"], ["simplified", "简化的"], ["inevitably", "不可避免地"], ["emphasize", "强调"], ["omit", "省略"], ["educated", "有见识的"], ["paranoid", "多疑的"]]}];
+const STEPS = [
+  {k:"Step 1", t:"盲读", desc:"不查词通读全文，靠上下文猜生词，找到真实考试的阅读节奏。读的时候不要停下来查词。"},
+  {k:"Step 2", t:"查词自测", desc:"点击任意红色加粗词看中文；不认识的词点右侧 ☆ 收进生词本。下面是全篇词表，同样可标记。"},
+  {k:"Step 3", t:"精听", desc:"点播放，边听边看，句子会跟着高亮。反复听 2–3 遍，直到每个词“听到就能反应”。可调语速、换嗓音。"},
+  {k:"Step 4", t:"复述", desc:"正文已隐藏，只留提示词。用自己的话把文章讲一遍（可录音或打字），练口语与写作产出。"}
+];
+
+/* ---------- storage ---------- */
+const LS='b2reader_v1';
+function load(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
+function save(d){localStorage.setItem(LS,JSON.stringify(d))}
+let DB=load();
+function prog(n){DB.prog=DB.prog||{};DB.prog[n]=DB.prog[n]||{s0:false,s1:false,s2:false,s3:false};return DB.prog[n]}
+function markStep(n,i){prog(n)['s'+i]=true;save(DB)}
+function unknownSet(){DB.unknown=DB.unknown||{};return DB.unknown}
+function toggleUnknown(n,en,cn){
+  const u=unknownSet();const key=n+'::'+en;
+  if(u[key])delete u[key];else u[key]={n,en,cn};
+  save(DB);return !!u[key];
+}
+function isUnknown(n,en){return !!unknownSet()[n+'::'+en]}
+
+/* ---------- glossary lookup ---------- */
+const GLOBAL_MAP=(function(){const m={coachability:'可塑性/受教能力',empty:'空的',accidents:'意外事件','eye contact':'眼神接触'};ARTICLES.forEach(a=>a.gloss.forEach(([en,cn])=>{if(!m[en.toLowerCase()])m[en.toLowerCase()]=cn}));return m;})();
+function buildMap(a){const m={};a.gloss.forEach(([en,cn])=>{m[en.toLowerCase()]=cn});return m}
+function tryForms(map,w){
+  if(map[w])return map[w];
+  const cand=[w.replace(/ies$/,'y'),w.replace(/ied$/,'y'),w.replace(/es$/,''),w.replace(/s$/,''),
+    w.replace(/ed$/,''),w.replace(/ed$/,'e'),w.replace(/d$/,''),w.replace(/ing$/,''),w.replace(/ing$/,'e'),
+    w.replace(/ly$/,''),w.replace(/’s$/,''),w.replace(/'s$/,''),w.replace(/ally$/,'al'),w.replace(/ier$/,'y'),
+    w.replace(/er$/,''),w.replace(/er$/,'e'),w.replace(/est$/,''),
+    w.replace(/(.)\1(ed|ing|er|en)$/,'$1'),          // chopped->chop, scanning->scan
+    w.replace(/(.)\1(ed|ing|er|en)$/,'$1e')];        // fallback -e form
+  for(const c of cand){if(c&&map[c])return map[c]}
+  return null;
+}
+function lookup(map,word){
+  const raw=word.toLowerCase().trim();
+  if(map[raw])return map[raw];if(GLOBAL_MAP[raw])return GLOBAL_MAP[raw];
+  let w=raw.replace(/[^a-z'’-]/g,'');
+  return tryForms(map,w)||tryForms(GLOBAL_MAP,w)||null;
+}
+
+/* ---------- text helpers ---------- */
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+// render paragraph -> tokens, bold words wrapped
+function renderPara(text,map,n,{clickable=false,plain=false}={}){
+  let out='',i=0,re=/\*\*(.+?)\*\*/g,mm;
+  while((mm=re.exec(text))){
+    out+=esc(text.slice(i,mm.index));
+    const w=mm[1];
+    if(plain){out+=esc(w)}
+    else{
+      const cn=lookup(map,w)||'（见词表）';
+      const uk=isUnknown(n,w)?' unknown':'';
+      if(clickable){
+        out+=`<span class="bw${uk}" data-w="${esc(w)}" data-cn="${esc(cn)}" onclick="tapWord(this,${n})"><span class="cn">${esc(cn)} <b style="color:#ffd76a">☆收藏</b></span>${esc(w)}</span>`;
+      }else{
+        out+=`<span class="bw" style="cursor:default;border-bottom-style:solid">${esc(w)}</span>`;
+      }
+    }
+    i=mm.index+mm[0].length;
+  }
+  out+=esc(text.slice(i));
+  return out;
+}
+// split into sentences keeping markup-free text for TTS but spans for display
+function splitSentences(text){
+  // remove ** markers first
+  const clean=text.replace(/\*\*(.+?)\*\*/g,'$1');
+  const parts=clean.match(/[^.!?]+[.!?]*(\s|$)/g)||[clean];
+  return parts.map(s=>s.trim()).filter(Boolean);
+}
+
+/* ---------- views ---------- */
+let VIEW={n:null,step:0};
+const app=()=>document.getElementById('app');
+
+function goHome(){stopTTS();VIEW={n:null,step:0};renderHome()}
+function overallPct(){
+  let done=0;ARTICLES.forEach(a=>{const p=prog(a.n);['s0','s1','s2','s3'].forEach(k=>{if(p[k])done++})});
+  return Math.round(done/(ARTICLES.length*4)*100);
+}
+function renderHome(){
+  document.getElementById('topsub').textContent='';
+  let cards=ARTICLES.map(a=>{
+    const p=prog(a.n);const dn=['s0','s1','s2','s3'].filter(k=>p[k]).length;
+    const dots=[0,1,2,3].map(i=>`<div class="dot ${p['s'+i]?'on':''}">${p['s'+i]?'✓':(i+1)}</div>`).join('');
+    return `<div class="card" onclick="openArt(${a.n})">
+      <div class="num">${a.n}</div>
+      <div class="ct">${esc(a.title)}</div>
+      <div class="dots">${dots}</div>
+      <div class="prog-bar"><i style="width:${dn/4*100}%"></i></div>
+    </div>`;
+  }).join('');
+  const uwc=Object.keys(unknownSet()).length;
+  app().innerHTML=`
+    <div class="hero">
+      <h2>20 篇 B2 精读 · 四步学习法</h2>
+      <p>盲读 → 查词自测 → 精听 → 复述。每天 1–2 篇，配合官方模拟题每周自测一次。</p>
+      <div class="steps-legend">
+        ${STEPS.map((s,i)=>`<span class="lg">${i+1}. ${s.t}</span>`).join('')}
+      </div>
+      <div class="center mut">总进度 ${overallPct()}%</div>
+      <div class="toolbar">
+        <button class="btn" onclick="openFirstUnfinished()">继续学习</button>
+        <button class="btn ghost" onclick="renderWordbook()">📒 生词本 (${uwc})</button>
+        <button class="btn ghost" onclick="renderReview()">📚 巩固库 (${reviewArr().length})</button>
+      </div>
+    </div>
+    <div class="grid">${cards}</div>`;
+}
+function openFirstUnfinished(){
+  for(const a of ARTICLES){const p=prog(a.n);if(!(p.s0&&p.s1&&p.s2&&p.s3)){openArt(a.n);return}}
+  openArt(ARTICLES[0].n);
+}
+function openArt(n){stopTTS();VIEW={n,step:0};renderArt()}
+function setStep(i){stopTTS();VIEW.step=i;renderArt()}
+
+function renderArt(){
+  const a=ARTICLES.find(x=>x.n===VIEW.n);const map=buildMap(a);const p=prog(a.n);
+  document.getElementById('topsub').textContent=`第 ${a.n} 篇 / 共 20`;
+  const tabs=STEPS.map((s,i)=>`<div class="tab ${i===VIEW.step?'active':''} ${p['s'+i]?'done':''}" onclick="setStep(${i})">
+      ${s.t}<span class="k">${s.k}</span></div>`).join('');
+  let body='';
+  const step=VIEW.step;
+  const hint=`<div class="hint">${STEPS[step].desc}</div>`;
+  if(step===0){
+    body=hint+`<div class="pane">`+a.body.map(pr=>`<p class="para">${renderPara(pr,map,a.n,{plain:true})}</p>`).join('')+`</div>`;
+  }else if(step===1){
+    body=hint+`<div class="pane">`+a.body.map(pr=>`<p class="para">${renderPara(pr,map,a.n,{clickable:true})}</p>`).join('')
+      +`<div class="gloss"><h4>本篇词表（点 ☆ 收进生词本）</h4><div class="gtable">`
+      +a.gloss.map(([en,cn])=>{
+        const uk=isUnknown(a.n,en)?' unknown':'';
+        return `<div class="grow${uk}" id="g_${a.n}_${cssId(en)}">
+          <span class="en">${esc(en)}</span><span class="cn">${esc(cn)}</span>
+          <span class="star" onclick="starGloss(${a.n},'${jsStr(en)}','${jsStr(cn)}')">${isUnknown(a.n,en)?'★':'☆'}</span></div>`;
+      }).join('')+`</div></div>`;
+  }else if(step===2){
+    const sents=[];
+    const paraHtml=a.body.map(pr=>{
+      const ss=splitSentences(pr);
+      return `<p class="para">`+ss.map(s=>{const id=sents.length;sents.push(s);return `<span class="sent" id="s_${id}">${esc(s)}</span> `}).join('')+`</p>`;
+    }).join('');
+    window.__SENTS=sents;
+    body=hint+`
+      <div class="player">
+        <div class="row">
+          <button class="icon-btn" id="playBtn" onclick="togglePlay()">▶</button>
+          <button class="icon-btn sec" onclick="restartTTS()" title="从头播放">⟲</button>
+        </div>
+        <div class="row"><label>语速</label>
+          <input type="range" min="0.6" max="1.15" step="0.05" value="${DB.rate||0.9}" oninput="setRate(this.value)">
+          <span id="rateLbl" class="mut">${(+(DB.rate||0.9)).toFixed(2)}×</span></div>
+        <div class="row"><label>嗓音</label><select id="voiceSel" onchange="setVoice(this.value)"></select></div>
+      </div>
+      <div class="mut" style="margin:-8px 0 12px;font-size:12px">💡 选带 <b>⭐最自然</b> 标记的嗓音效果最好。<span id="vq"></span><br>没有 ⭐ 选项？在系统里装一个自然语音包即可（iPhone：设置→辅助功能→朗读内容→声音；Windows：设置→时间和语言→语音）。</div>
+      <div class="pane" id="readPane">${paraHtml}</div>`;
+  }else{
+    // retell
+    const words=[];a.body.forEach(pr=>{let m,re=/\*\*(.+?)\*\*/g;while((m=re.exec(pr))){words.push(m[1])}});
+    const uniq=[...new Set(words)].slice(0,28);
+    body=hint+`
+      <div class="pane">
+        <h4 style="color:var(--navy);margin-top:0">提示词（试着在复述里用上它们）</h4>
+        <div class="chips">${uniq.map(w=>`<span class="c">${esc(w)}</span>`).join('')}</div>
+        <h4 style="color:var(--navy)">你的复述（打字写下来才能检查）</h4>
+        <textarea id="retell" placeholder="用自己的话把这篇文章写一遍……">${(DB.retell&&DB.retell[a.n])||''}</textarea>
+        <div class="nav-btns" style="margin-top:10px">
+          <button class="btn sm" onclick="checkRetell(${a.n})">🔍 检查我的复述</button>
+          <button class="btn ghost sm" onclick="copyForAI(${a.n})">📋 复制给 AI 精批</button>
+        </div>
+        <div id="checkResult"></div>
+        <div class="mut" style="margin-top:10px">先自己口头说一遍，再打字写下来点“检查”。自动检查会看你用了哪些目标词、并初查常见语法问题；想要逐句精批，点“复制给 AI 精批”把内容贴给 Claude。</div>
+      </div>`;
+  }
+  const isLast=step===3;
+  const nav=`<div class="nav-btns">
+      <button class="btn ghost sm" onclick="${step===0?'goHome()':'setStep('+(step-1)+')'}">${step===0?'← 返回目录':'← 上一步'}</button>
+      <button class="btn ${isLast?'red':''}" onclick="completeStep()">${isLast?'完成本篇 ✓':'完成这一步，下一步 →'}</button>
+    </div>`;
+  app().innerHTML=`
+    <div class="abar"><button class="btn ghost sm" onclick="goHome()">← 目录</button>
+      <span class="atitle">${a.n}. ${esc(a.title)}</span></div>
+    <div class="tabs">${tabs}</div>
+    ${body}
+    ${nav}`;
+  if(step===2){populateVoices();}
+}
+function cssId(s){return s.replace(/[^a-z]/gi,'')}
+function jsStr(s){return s.replace(/'/g,"\\'")}
+
+function tapWord(el,n){el.classList.toggle('show');}
+function starGloss(n,en,cn){
+  const on=toggleUnknown(n,en,cn);
+  // update glossary row
+  const row=document.getElementById('g_'+n+'_'+cssId(en));
+  if(row){row.classList.toggle('unknown',on);row.querySelector('.star').textContent=on?'★':'☆';}
+  // update inline words
+  document.querySelectorAll('.bw').forEach(b=>{if((b.dataset.w||'').toLowerCase()===en.toLowerCase())b.classList.toggle('unknown',on)});
+  document.getElementById('topsub');
+}
+function completeStep(){
+  const a=ARTICLES.find(x=>x.n===VIEW.n);
+  if(VIEW.step===3){const t=document.getElementById('retell');if(t){DB.retell=DB.retell||{};DB.retell[a.n]=t.value;save(DB)}}
+  markStep(a.n,VIEW.step);
+  if(VIEW.step<3){setStep(VIEW.step+1)}
+  else{stopTTS();
+    // find next article
+    const idx=ARTICLES.findIndex(x=>x.n===a.n);
+    if(idx<ARTICLES.length-1){openArt(ARTICLES[idx+1].n)}else{goHome()}
+  }
+}
+
+/* ---------- wordbook ---------- */
+function renderWordbook(){
+  stopTTS();document.getElementById('topsub').textContent='';
+  const u=unknownSet();const keys=Object.keys(u);
+  let inner;
+  if(keys.length===0){inner=`<div class="empty">还没有收藏生词。<br>在“查词自测”里点单词右侧的 ☆ 就会加到这里。</div>`}
+  else{
+    inner=`<div class="center mut" style="margin-bottom:12px">共 ${keys.length} 个生词 · 点中文可遮住/显示，做“看英文说中文”自测</div>`+
+      keys.map(k=>{const w=u[k];return `<div class="wb-word">
+        <span class="en">${esc(w.en)}</span>
+        <span class="cn hide" onclick="this.classList.toggle('hide')">${esc(w.cn)}</span>
+        <span class="wb-src">第${w.n}篇 · <a href="#" onclick="openArt(${w.n});return false" style="color:#9aa3b2">去原文</a></span>
+        <span class="star" style="cursor:pointer;color:#f0a91e" onclick="rmWord('${jsStr(k)}')">✕</span>
+      </div>`}).join('');
+  }
+  app().innerHTML=`<div class="abar"><button class="btn ghost sm" onclick="goHome()">← 目录</button>
+    <span class="atitle">📒 我的生词本</span></div>
+    <div style="margin:14px 0 40px">${inner}</div>`;
+}
+function rmWord(key){const u=unknownSet();delete u[key];save(DB);renderWordbook();}
+
+/* ---------- retell check ---------- */
+function stem(w){return w.toLowerCase().replace(/[^a-z]/g,'').replace(/(ings|ing|edly|ed|ies|es|s|ly|ment|tion|ness|ful|er|est)$/,'')}
+function checkRetell(n){
+  const a=ARTICLES.find(x=>x.n===n);
+  const t=(document.getElementById('retell')||{}).value||'';
+  DB.retell=DB.retell||{};DB.retell[n]=t;save(DB);
+  const box=document.getElementById('checkResult');
+  const words=t.match(/[A-Za-z']+/g)||[];
+  if(words.length<8){box.innerHTML=`<div class="resbox"><b>再多写一点 ✍️</b><div class="mut">目前只有 ${words.length} 个词。试着写到 60 词以上，把文章的主要意思讲清楚，检查才有意义。</div></div>`;return;}
+  // 1) target vocabulary coverage
+  const targets=[];a.body.forEach(pr=>{let m,re=/\*\*(.+?)\*\*/g;while((m=re.exec(pr))){targets.push(m[1])}});
+  const uniq=[...new Set(targets.map(w=>w.toLowerCase()))];
+  const retellStems=new Set(words.map(stem));
+  const used=[],missed=[];
+  uniq.forEach(w=>{ if(retellStems.has(stem(w))) used.push(w); else missed.push(w); });
+  // 2) grammar heuristics
+  const flags=[];
+  const push=(item,note,fix)=>{if(flags.length<12)flags.push({item,note,fix})};
+  let m;
+  if(/\bi\b/.test(t)){push('小写的 i','英文“我”任何时候都大写','I');}
+  const sents=t.split(/(?<=[.!?])\s+/).filter(s=>s.trim());
+  sents.forEach(s=>{const f=s.trim()[0];if(f&&/[a-z]/.test(f))push('句首未大写：“'+s.trim().slice(0,24)+'…”','每句开头字母要大写','');});
+  let re;
+  re=/\b(he|she|it)\s+(go|do|have|make|want|need|like|think|say|know|get|feel|become|try|use|work|play|look|seem|talk|walk|help|live|move|call)\b/ig;
+  while((m=re.exec(t))){push(m[0],'三单主语后动词要加 -s/-es',''+m[1]+' '+m[2].replace(/y$/,'ie')+'s');}
+  re=/\ba\s+([aeiouAEIOU]\w+)/g;while((m=re.exec(t))){if(!/^(uni|use|eu|one)/i.test(m[1]))push(m[0],'元音开头的词前一般用 an','an '+m[1]);}
+  re=/\ban\s+([b-df-hj-np-tv-zB-DF-HJ-NP-TV-Z]\w+)/g;while((m=re.exec(t))){if(!/^(hour|honest|honou?r)/i.test(m[1]))push(m[0],'辅音开头的词前一般用 a','a '+m[1]);}
+  re=/\b(\w+)\s+\1\b/ig;while((m=re.exec(t))){push(m[0],'重复的词','删掉一个 '+m[1]);}
+  if(sents.length&&!/[.!?]\s*$/.test(t.trim()))push('结尾缺标点','句子结尾要加句号','');
+  // render
+  const covPct=uniq.length?Math.round(used.length/uniq.length*100):0;
+  let html=`<div class="resbox">`;
+  html+=`<div class="rrow"><b>① 目标词覆盖</b> <span class="mut">用到 ${used.length}/${uniq.length}（${covPct}%）</span></div>`;
+  html+=`<div class="prog-bar" style="margin:6px 0 10px"><i style="width:${covPct}%"></i></div>`;
+  if(missed.length){
+    html+=`<div class="mut" style="margin-bottom:4px">还没用到的词（试着改写时用上，点词加入巩固库）：</div><div class="chips">`+
+      missed.slice(0,30).map(w=>{const cn=lookup(buildMap(a),w)||lookup(GLOBAL_MAP,w)||'';return `<span class="c click" onclick="addReview('vocab','${jsStr(w)}','${jsStr(cn)}','复述时没用到',${n})">${esc(w)}＋</span>`}).join('')+`</div>`;
+  }else{html+=`<div class="done-note">目标词全部用到了，很棒！</div>`;}
+  html+=`<div class="rrow" style="margin-top:14px"><b>② 语法初查</b> <span class="mut">共 ${flags.length} 处可能的问题</span></div>`;
+  html+=`<div class="mut" style="margin:2px 0 8px">⚠️ 这是自动初查，可能有误判；要逐句精准批改请点上面“复制给 AI 精批”。</div>`;
+  if(flags.length===0){html+=`<div class="done-note">没查到明显的常见错误 👍</div>`;}
+  else{flags.forEach((f,i)=>{
+    html+=`<div class="flag"><div><span class="fitem">${esc(f.item)}</span><div class="mut">${esc(f.note)}${f.fix?'　→ 建议：<b>'+esc(f.fix)+'</b>':''}</div></div>
+      <button class="btn ghost sm" onclick="addReview('grammar','${jsStr(f.item)}','${jsStr(f.fix||'')}','${jsStr(f.note)}',${n})">＋巩固库</button></div>`;
+  });}
+  html+=`<div class="mut" style="margin-top:12px">③ 想要地道、逐句的修改指导 → 点“📋复制给 AI 精批”，把内容贴给 Claude，它会给出订正版和讲解；你可以把错处再手动加入巩固库。</div>`;
+  html+=`</div>`;
+  box.innerHTML=html;
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function copyForAI(n){
+  const a=ARTICLES.find(x=>x.n===n);
+  const t=(document.getElementById('retell')||{}).value||'';
+  const prompt=`你是英语老师。下面是一名中国高中生（多邻国目标110分，B2水平）读完一篇英文短文后写的“复述”。\n\n【原文主题】${a.title}\n\n【学生复述】\n"""${t}"""\n\n请用中文完成：\n1. 给出订正后的地道英文版本；\n2. 逐条列出语法错误和用词不当，并解释为什么错、怎么改；\n3. 列出3-6个他应重点巩固的词汇或表达（英文+中文）；\n4. 给一句鼓励性的总体评价。`;
+  const done=()=>{const b=event&&event.target;if(b){const o=b.textContent;b.textContent='✅ 已复制，去粘贴给 AI';setTimeout(()=>b.textContent=o,2500);}};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(prompt).then(done,()=>fallbackCopy(prompt,done));}
+  else fallbackCopy(prompt,done);
+}
+function fallbackCopy(text,cb){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(ta);cb&&cb();}
+
+/* ---------- consolidation library (巩固库) ---------- */
+function reviewArr(){DB.review=DB.review||[];return DB.review}
+function addReview(type,item,fix,note,n){
+  const arr=reviewArr();
+  if(arr.some(r=>r.type===type&&r.item.toLowerCase()===item.toLowerCase())){toast('已在巩固库中');return;}
+  arr.push({id:Date.now()+''+Math.floor(Math.random()*99),type,item,fix:fix||'',note:note||'',from:n||0,date:Date.now(),reps:0});
+  save(DB);toast('已加入巩固库 ✓');
+  if(typeof event!=='undefined'&&event&&event.target){const b=event.target;const o=b.textContent;b.textContent='✓ 已加入';b.disabled=true;setTimeout(()=>{},0);}
+}
+function bumpReview(id){const r=reviewArr().find(x=>x.id===id);if(r){r.reps=(r.reps||0)+1;save(DB);renderReview();}}
+function rmReview(id){DB.review=reviewArr().filter(x=>x.id!==id);save(DB);renderReview();}
+function toast(msg){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';document.body.appendChild(el);}el.textContent=msg;el.className='show';clearTimeout(window.__tt);window.__tt=setTimeout(()=>el.className='',1600);}
+function manualAdd(){
+  const it=document.getElementById('mAdd');if(!it)return;const v=it.value.trim();if(!v)return;
+  const fx=document.getElementById('mFix').value.trim();
+  addReview('grammar',v,fx,'手动添加',0);it.value='';document.getElementById('mFix').value='';renderReview();
+}
+function renderReview(){
+  stopTTS();document.getElementById('topsub').textContent='';
+  const arr=reviewArr();
+  const gram=arr.filter(r=>r.type==='grammar'),voc=arr.filter(r=>r.type==='vocab');
+  const card=r=>{
+    const stars='●'.repeat(Math.min(r.reps,3))+'○'.repeat(Math.max(0,3-r.reps));
+    const mastered=r.reps>=3?'<span class="mtag">已掌握</span>':'';
+    const src=r.from?`<span class="wb-src">第${r.from}篇</span>`:'';
+    return `<div class="rev">
+      <div style="flex:1">
+        <div class="ritem">${esc(r.item)} ${mastered}</div>
+        ${r.fix?`<div class="mut">→ 正确：<b>${esc(r.fix)}</b></div>`:''}
+        ${r.note?`<div class="mut">${esc(r.note)}</div>`:''}
+      </div>
+      <div class="revact">
+        <span class="mut" title="巩固次数">${stars}</span>
+        <button class="btn sm" onclick="bumpReview('${r.id}')">✓ 巩固+1</button>
+        ${src}
+        <button class="xbtn" onclick="rmReview('${r.id}')">✕</button>
+      </div></div>`;
+  };
+  let inner='';
+  if(arr.length===0){inner=`<div class="empty">巩固库还是空的。<br>在第④步“检查我的复述”里，把查出的语法问题或没用到的词点“＋巩固库”，就会收进这里。</div>`;}
+  else{
+    inner+=`<div class="center mut" style="margin-bottom:10px">语法/易错 ${gram.length} 条 · 词汇 ${voc.length} 条 · 点“✓巩固+1”记录一次复习（满3次标记为已掌握）</div>`;
+    if(gram.length){inner+=`<h4 style="color:var(--navy)">📝 语法 · 易错表达</h4>`+gram.map(card).join('');}
+    if(voc.length){inner+=`<h4 style="color:var(--navy);margin-top:16px">🔤 待巩固词汇</h4>`+voc.map(card).join('');}
+  }
+  const manual=`<div class="resbox" style="margin-top:18px">
+      <b>手动添加一条易错点</b>
+      <div class="mrow"><input id="mAdd" placeholder="错误 / 记录，如：he go to school"><input id="mFix" placeholder="正确写法（可选）：he goes to school"></div>
+      <button class="btn sm" onclick="manualAdd()">＋ 添加</button>
+    </div>`;
+  app().innerHTML=`<div class="abar"><button class="btn ghost sm" onclick="goHome()">← 目录</button>
+    <span class="atitle">📚 巩固库（易错经验）</span></div>
+    <div style="margin:14px 0 40px">${inner}${manual}</div>`;
+}
+
+/* ---------- TTS ---------- */
+let ttsIdx=0,ttsPlaying=false,voices=[],curVoice=null;
+function voiceScore(v){
+  const n=v.name||'',l=v.lang||'';let s=0;
+  if(/en[-_]US/i.test(l))s+=40;else if(/en[-_]GB/i.test(l))s+=32;else if(/en[-_]AU|en[-_]CA/i.test(l))s+=24;else if(/^en/i.test(l))s+=16;
+  if(/natural|neural|online/i.test(n))s+=100;            // Microsoft/Edge 神经语音，最自然
+  else if(/google/i.test(n))s+=72;                        // Google 语音，较自然
+  else if(/enhanced|premium|siri/i.test(n))s+=64;         // Apple 增强/Siri 语音
+  if(/samantha|ava|allison|evan|zoe|nova|aria|jenny|guy|emma|serena|karen|daniel|moira|nathan|libby/i.test(n))s+=22;
+  if(/compact|espeak|pico|festival|robot|novelty|whisper|bad news|bells|bubbles/i.test(n))s-=60; // 机械/趣味音降权
+  return s;
+}
+function voiceTag(v){
+  const n=v.name||'';
+  if(/natural|neural|online/i.test(n))return '⭐最自然';
+  if(/google/i.test(n))return '◎较好';
+  if(/enhanced|premium|siri/i.test(n))return '◎较好';
+  if(/compact|espeak|pico|robot|novelty/i.test(n))return '·基础';
+  return '';
+}
+function populateVoices(){
+  const sel=document.getElementById('voiceSel');if(!sel)return;
+  function fill(){
+    let all=speechSynthesis.getVoices();
+    let en=all.filter(v=>/^en/i.test(v.lang||''));
+    if(en.length===0)en=all.slice();
+    en.sort((a,b)=>voiceScore(b)-voiceScore(a));
+    voices=en;
+    sel.innerHTML=voices.map((v,i)=>`<option value="${i}">${voiceTag(v)} ${v.name.replace(/Microsoft | Online \(Natural\)|Google /g,'')} (${v.lang})</option>`).join('');
+    let want=0;
+    if(DB.voiceName){const k=voices.findIndex(v=>v.name===DB.voiceName);if(k>=0)want=k;}
+    sel.value=want;curVoice=voices[want];
+    const q=document.getElementById('vq');
+    if(q)q.textContent=curVoice?(voiceTag(curVoice)?'当前：'+voiceTag(curVoice).replace(/[⭐◎·]/g,'')+'语音':'当前：系统语音'):'';
+  }
+  fill();
+  if(speechSynthesis.getVoices().length===0){speechSynthesis.onvoiceschanged=fill;}
+}
+function setVoice(i){curVoice=voices[i];DB.voiceName=voices[i].name;save(DB);const q=document.getElementById('vq');if(q&&curVoice)q.textContent='当前：'+(voiceTag(curVoice).replace(/[⭐◎·]/g,'')||'系统')+'语音';}
+function setRate(v){DB.rate=+v;save(DB);const l=document.getElementById('rateLbl');if(l)l.textContent=(+v).toFixed(2)+'×';}
+function highlight(i){
+  document.querySelectorAll('.sent.reading').forEach(e=>e.classList.remove('reading'));
+  const el=document.getElementById('s_'+i);
+  if(el){el.classList.add('reading');el.scrollIntoView({block:'center',behavior:'smooth'});}
+}
+function speakFrom(i){
+  const S=window.__SENTS||[];
+  if(i>=S.length){ttsPlaying=false;setPlayIcon();document.querySelectorAll('.sent.reading').forEach(e=>e.classList.remove('reading'));ttsIdx=0;return;}
+  ttsIdx=i;highlight(i);
+  const u=new SpeechSynthesisUtterance(S[i]);
+  u.rate=+(DB.rate||0.9);u.lang='en-US';
+  if(curVoice)u.voice=curVoice;
+  u.onend=()=>{if(ttsPlaying)speakFrom(i+1);};
+  speechSynthesis.speak(u);
+}
+function togglePlay(){
+  if(ttsPlaying){speechSynthesis.cancel();ttsPlaying=false;setPlayIcon();}
+  else{ttsPlaying=true;setPlayIcon();speechSynthesis.cancel();speakFrom(ttsIdx||0);}
+}
+function restartTTS(){speechSynthesis.cancel();ttsIdx=0;if(ttsPlaying){speakFrom(0);}else{highlight(0);}}
+function stopTTS(){ttsPlaying=false;try{speechSynthesis.cancel()}catch(e){}}
+function setPlayIcon(){const b=document.getElementById('playBtn');if(b)b.textContent=ttsPlaying?'⏸':'▶';}
+window.addEventListener('beforeunload',stopTTS);
+
+/* ---------- boot ---------- */
+renderHome();
+</script>
+</body>
+</html>
