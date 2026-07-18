@@ -276,7 +276,12 @@ function renderArt(){
       return `<p class="para">`+ss.map(s=>{const id=sents.length;sents.push(s);return `<span class="sent" id="s_${id}">${esc(s)}</span> `}).join('')+`</p>`;
     }).join('');
     window.__SENTS=sents;
-    body=hint+`
+    const ttsOk=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
+    body=hint+(!ttsOk?`
+      <div class="resbox" style="border-color:#e0b0b0;background:#fff5f5">
+        <b style="color:var(--red)">⚠️ 这个浏览器不支持朗读功能</b>
+        <div class="mut" style="margin-top:6px">请换成 <b>系统自带的浏览器</b> 打开本页：iPhone 用 Safari，安卓用 Chrome。如果是在微信/QQ 内打开的，请点右上角"⋯"选择"在浏览器中打开"。</div>
+      </div>`:`
       <div class="player">
         <div class="row">
           <button class="icon-btn" id="playBtn" onclick="togglePlay()">▶</button>
@@ -285,9 +290,11 @@ function renderArt(){
         <div class="row"><label>语速</label>
           <input type="range" min="0.6" max="1.15" step="0.05" value="${DB.rate||0.9}" oninput="setRate(this.value)">
           <span id="rateLbl" class="mut">${(+(DB.rate||0.9)).toFixed(2)}×</span></div>
-        <div class="row"><label>嗓音</label><select id="voiceSel" onchange="setVoice(this.value)"></select></div>
+        <div class="row"><label>嗓音</label><select id="voiceSel" onchange="setVoice(this.value)"><option>加载中…</option></select></div>
+        <div class="row"><button class="btn ghost sm" onclick="testVoice()">🔊 测试</button></div>
       </div>
-      <div class="mut" style="margin:-8px 0 12px;font-size:12px">💡 选带 <b>⭐最自然</b> 标记的嗓音效果最好。<span id="vq"></span><br>没有 ⭐ 选项？在系统里装一个自然语音包即可（iPhone：设置→辅助功能→朗读内容→声音；Windows：设置→时间和语言→语音）。</div>
+      <div class="mut" style="margin:-8px 0 6px;font-size:12px">💡 选带 <b>⭐最自然</b> 标记的嗓音效果最好。<span id="vq"></span><br>没有 ⭐ 选项、或声音选不了？在系统里装一个自然语音包（iPhone：设置→辅助功能→朗读内容→声音，下载一个英文语音；安卓：设置→系统→语言→文字转语音→安装英语语音包；Windows：设置→时间和语言→语音）。装好后刷新本页重进这一步。</div>
+      <div id="ttsMsg" class="mut" style="margin:-2px 0 12px"></div>`)+`
       <div class="pane" id="readPane">${paraHtml}</div>`;
   }else{
     // retell
@@ -318,7 +325,7 @@ function renderArt(){
     <div class="tabs">${tabs}</div>
     ${body}
     ${nav}`;
-  if(step===2){populateVoices();}
+  if(step===2&&window.speechSynthesis){populateVoices();}
 }
 function cssId(s){return s.replace(/[^a-z]/gi,'')}
 function jsStr(s){return s.replace(/'/g,"\\'")}
@@ -501,10 +508,21 @@ function voiceTag(v){
   if(/compact|espeak|pico|robot|novelty/i.test(n))return '·基础';
   return '';
 }
+function ttsMsg(t){const m=document.getElementById('ttsMsg');if(m)m.textContent=t||'';}
+let _voicePollTries=0;
 function populateVoices(){
   const sel=document.getElementById('voiceSel');if(!sel)return;
+  _voicePollTries=0;
   function fill(){
-    let all=speechSynthesis.getVoices();
+    let all=[];
+    try{all=speechSynthesis.getVoices()||[];}catch(e){ttsMsg('⚠️ 无法读取系统语音列表：'+e.message);return;}
+    if(all.length===0){
+      // some browsers (esp. Chrome on first load) need a few retries before voices are ready
+      if(_voicePollTries<8){_voicePollTries++;setTimeout(fill,350);return;}
+      sel.innerHTML='<option>（无可用语音）</option>';
+      ttsMsg('⚠️ 没检测到任何朗读语音。多半是设备没装英语语音引擎——安卓请到 设置→系统→语言→文字转语音 安装英语语音包；iPhone 请到 设置→辅助功能→朗读内容→声音 下载一个英文语音，装好后刷新本页。');
+      return;
+    }
     let en=all.filter(v=>/^en/i.test(v.lang||''));
     if(en.length===0)en=all.slice();
     en.sort((a,b)=>voiceScore(b)-voiceScore(a));
@@ -513,13 +531,30 @@ function populateVoices(){
     let want=0;
     if(DB.voiceName){const k=voices.findIndex(v=>v.name===DB.voiceName);if(k>=0)want=k;}
     sel.value=want;curVoice=voices[want];
+    ttsMsg('');
     const q=document.getElementById('vq');
     if(q)q.textContent=curVoice?(voiceTag(curVoice)?'当前：'+voiceTag(curVoice).replace(/[⭐◎·]/g,'')+'语音':'当前：系统语音'):'';
   }
   fill();
-  if(speechSynthesis.getVoices().length===0){speechSynthesis.onvoiceschanged=fill;}
+  try{speechSynthesis.onvoiceschanged=fill;}catch(e){}
 }
-function setVoice(i){curVoice=voices[i];DB.voiceName=voices[i].name;save(DB);const q=document.getElementById('vq');if(q&&curVoice)q.textContent='当前：'+(voiceTag(curVoice).replace(/[⭐◎·]/g,'')||'系统')+'语音';}
+function setVoice(i){
+  curVoice=voices[i];DB.voiceName=curVoice?curVoice.name:null;save(DB);
+  const q=document.getElementById('vq');if(q&&curVoice)q.textContent='当前：'+(voiceTag(curVoice).replace(/[⭐◎·]/g,'')||'系统')+'语音';
+}
+function testVoice(){
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance('Hello! This is a voice test.');
+    u.rate=+(DB.rate||0.9);
+    u.lang=curVoice&&curVoice.lang?curVoice.lang:'en-US';
+    if(curVoice)u.voice=curVoice;
+    u.onerror=(e)=>ttsMsg('⚠️ 播放出错：'+(e.error||'未知错误')+'。请确认手机没有静音、媒体音量已调大。');
+    u.onstart=()=>ttsMsg('▶ 正在播放测试语音…');
+    u.onend=()=>ttsMsg('✅ 测试完成，如果没听到声音，请检查静音键/音量，或换一个嗓音再试。');
+    speechSynthesis.speak(u);
+  }catch(e){ttsMsg('⚠️ 该浏览器朗读功能异常：'+e.message);}
+}
 function setRate(v){DB.rate=+v;save(DB);const l=document.getElementById('rateLbl');if(l)l.textContent=(+v).toFixed(2)+'×';}
 function highlight(i){
   document.querySelectorAll('.sent.reading').forEach(e=>e.classList.remove('reading'));
@@ -530,17 +565,22 @@ function speakFrom(i){
   const S=window.__SENTS||[];
   if(i>=S.length){ttsPlaying=false;setPlayIcon();document.querySelectorAll('.sent.reading').forEach(e=>e.classList.remove('reading'));ttsIdx=0;return;}
   ttsIdx=i;highlight(i);
-  const u=new SpeechSynthesisUtterance(S[i]);
-  u.rate=+(DB.rate||0.9);u.lang='en-US';
-  if(curVoice)u.voice=curVoice;
-  u.onend=()=>{if(ttsPlaying)speakFrom(i+1);};
-  speechSynthesis.speak(u);
+  try{
+    const u=new SpeechSynthesisUtterance(S[i]);
+    u.rate=+(DB.rate||0.9);
+    u.lang=curVoice&&curVoice.lang?curVoice.lang:'en-US';   // lang 必须和 voice 匹配，否则部分浏览器会静音
+    if(curVoice)u.voice=curVoice;
+    u.onerror=(e)=>{ttsMsg('⚠️ 播放中断：'+(e.error||'未知错误'));ttsPlaying=false;setPlayIcon();};
+    u.onend=()=>{if(ttsPlaying)speakFrom(i+1);};
+    speechSynthesis.speak(u);
+  }catch(e){ttsMsg('⚠️ 无法播放：'+e.message);ttsPlaying=false;setPlayIcon();}
 }
 function togglePlay(){
-  if(ttsPlaying){speechSynthesis.cancel();ttsPlaying=false;setPlayIcon();}
-  else{ttsPlaying=true;setPlayIcon();speechSynthesis.cancel();speakFrom(ttsIdx||0);}
+  if(!window.speechSynthesis){ttsMsg('⚠️ 此浏览器不支持朗读，请换 Chrome/Safari/Edge 打开。');return;}
+  if(ttsPlaying){try{speechSynthesis.cancel()}catch(e){}ttsPlaying=false;setPlayIcon();}
+  else{ttsPlaying=true;setPlayIcon();try{speechSynthesis.cancel()}catch(e){}speakFrom(ttsIdx||0);}
 }
-function restartTTS(){speechSynthesis.cancel();ttsIdx=0;if(ttsPlaying){speakFrom(0);}else{highlight(0);}}
+function restartTTS(){try{speechSynthesis.cancel()}catch(e){}ttsIdx=0;if(ttsPlaying){speakFrom(0);}else{highlight(0);}}
 function stopTTS(){ttsPlaying=false;try{speechSynthesis.cancel()}catch(e){}}
 function setPlayIcon(){const b=document.getElementById('playBtn');if(b)b.textContent=ttsPlaying?'⏸':'▶';}
 window.addEventListener('beforeunload',stopTTS);
